@@ -354,6 +354,43 @@
         </div>
     </div>
 
+    <!-- 일정 상세 보기 툴팁/팝업 모달 (월간 달력 일정 클릭 시) -->
+    <div id="schedule-detail-modal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-2xs z-50 hidden items-center justify-center p-4" onclick="closeScheduleDetailModal()">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full overflow-hidden border border-slate-200 transform transition-all" onclick="event.stopPropagation()">
+            <div id="detail-modal-header" class="px-5 py-3.5 bg-slate-50 border-b border-slate-100 flex items-center justify-between gap-2">
+                <div id="detail-modal-badges" class="flex flex-wrap items-center gap-1.5">
+                    <!-- 구성원 배지 -->
+                </div>
+                <button type="button" onclick="closeScheduleDetailModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div class="p-5 space-y-3">
+                <div>
+                    <div class="flex items-center gap-2 text-xs font-bold text-indigo-600 mb-1">
+                        <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+                        <span id="detail-modal-time">15:00 ~ 16:00</span>
+                        <span id="detail-modal-type" class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px]">매주 반복</span>
+                    </div>
+                    <h4 id="detail-modal-title" class="text-lg font-bold text-slate-900 break-keep">일정 제목</h4>
+                </div>
+                <div id="detail-modal-memo-box" class="bg-slate-50 rounded-xl p-3 border border-slate-100 text-xs text-slate-700 hidden">
+                    <span class="font-bold text-slate-500 block mb-0.5">📝 메모 / 장소</span>
+                    <p id="detail-modal-memo" class="leading-relaxed break-keep"></p>
+                </div>
+                <div class="pt-2 flex items-center justify-between gap-2 border-t border-slate-100">
+                    <button type="button" id="detail-modal-delete-btn" class="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 transition-colors">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        <span>일정 삭제</span>
+                    </button>
+                    <button type="button" onclick="closeScheduleDetailModal()" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-slate-800 hover:bg-slate-900">
+                        확인
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- 토스트 메시지 -->
     <div id="toast" class="fixed bottom-5 right-5 bg-slate-800 text-white px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2 transform translate-y-20 opacity-0 transition-all duration-300 z-50">
         <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
@@ -1124,7 +1161,9 @@
                     const primaryTheme = memberObjs[0] ? (COLOR_THEMES[memberObjs[0].color] || COLOR_THEMES.sky) : COLOR_THEMES.sky;
                     const namesStr = memberObjs.map(m => m.name).join(',');
                     return `
-                        <div class="text-[9px] sm:text-[11px] px-1 sm:px-1.5 py-0.5 rounded border truncate font-medium leading-tight ${primaryTheme.card}" title="${namesStr} - ${item.title} (${item.startTime})">
+                        <div onclick="event.stopPropagation(); openScheduleDetailModal('${item.id}', '${iso}');"
+                             class="text-[10px] sm:text-[11px] px-1 sm:px-1.5 py-0.5 rounded border truncate font-medium leading-tight cursor-pointer active:scale-95 transition-transform ${primaryTheme.card}"
+                             title="${namesStr} - ${item.title} (${item.startTime})">
                             <span class="font-bold hidden sm:inline">${escapeHtml(namesStr)} </span>${escapeHtml(item.title)}
                         </div>
                     `;
@@ -1547,6 +1586,54 @@
         function exitFullScreenImageMode() {
             document.getElementById('fullscreen-image-overlay').classList.add('hidden');
             document.getElementById('fullscreen-image-overlay').classList.remove('flex');
+        }
+
+        // 월간 달력 등 일정 아이콘 클릭 시 상세 보기 툴팁/팝업 열기
+        function openScheduleDetailModal(scheduleId, dateIso = '') {
+            const item = window.schedules.find(s => s.id === scheduleId);
+            if (!item) return;
+
+            const memberObjs = (item.members || []).map(id => window.familyMembers.find(m => m.id === id)).filter(Boolean);
+            const badgesHtml = memberObjs.map(m => {
+                const t = COLOR_THEMES[m.color] || COLOR_THEMES.sky;
+                return `<span class="text-xs font-bold px-2 py-0.5 rounded-md ${t.badge}">${escapeHtml(m.name)}</span>`;
+            }).join('');
+
+            document.getElementById('detail-modal-badges').innerHTML = badgesHtml;
+            document.getElementById('detail-modal-time').textContent = `${item.startTime}${item.endTime ? ' ~ ' + item.endTime : ''}`;
+
+            const dayObj = DAYS.find(d => d.id === item.day);
+            document.getElementById('detail-modal-type').textContent = item.type === 'single'
+                ? `${item.date || dateIso} 일정`
+                : `매주 ${dayObj ? dayObj.fullLabel : '반복'}`;
+
+            document.getElementById('detail-modal-title').textContent = item.title;
+
+            const memoBox = document.getElementById('detail-modal-memo-box');
+            const memoEl = document.getElementById('detail-modal-memo');
+            if (item.memo && item.memo.trim()) {
+                memoEl.textContent = item.memo;
+                memoBox.classList.remove('hidden');
+            } else {
+                memoBox.classList.add('hidden');
+            }
+
+            const deleteBtn = document.getElementById('detail-modal-delete-btn');
+            deleteBtn.onclick = function() {
+                deleteSchedule(item.id);
+                closeScheduleDetailModal();
+            };
+
+            const modal = document.getElementById('schedule-detail-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeScheduleDetailModal() {
+            const modal = document.getElementById('schedule-detail-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
         }
 
         let toastTimeout;
