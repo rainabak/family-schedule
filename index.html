@@ -152,7 +152,7 @@
                 </div>
             </div>
             <form onsubmit="handleGateEnter(event)" class="space-y-3">
-                <input type="text" id="gate-room-code-input" required placeholder="예: 우리집-7824" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <input type="text" id="gate-room-code-input" required placeholder="" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
                 <p id="gate-error-msg" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></p>
                 <div class="grid grid-cols-2 gap-2">
                     <button type="submit" id="gate-enter-btn" class="w-full py-2.5 rounded-xl text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm transition-colors">
@@ -187,7 +187,7 @@
                         <span id="db-diag-badge" class="text-[11px] font-semibold text-indigo-600">DB 대기 중</span>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
-                        <input type="text" id="family-room-code-input" class="flex-1 min-w-[130px] rounded-xl border border-indigo-200 bg-white px-3 py-2 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="예: 우리집-9482!">
+                        <input type="text" id="family-room-code-input" class="flex-1 min-w-[130px] rounded-xl border border-indigo-200 bg-white px-3 py-2 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="">
                         <button type="button" onclick="changeCurrentRoomCode()" class="px-3 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 shrink-0" title="현재 데이터를 유지한 채 방 코드만 변경">
                             방 코드 변경
                         </button>
