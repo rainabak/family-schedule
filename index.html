@@ -209,13 +209,13 @@
         </div>
     </div>
 
-    <!-- 2. 스케줄 등록 모달 (다중 인원 선택 & 중복 허용) -->
+    <!-- 2. 스케줄 등록/편집 모달 (다중 인원 선택 & 중복 허용) -->
     <div id="add-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4" onclick="closeAddModal()">
         <div class="bg-white rounded-2xl shadow-xl max-w-md w-full overflow-hidden max-h-[92vh] flex flex-col" onclick="event.stopPropagation()">
             <div class="px-6 py-4 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
-                <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                <h3 id="add-modal-heading" class="text-lg font-bold text-slate-800 flex items-center gap-2">
                     <i data-lucide="calendar-plus" class="w-5 h-5 text-indigo-600"></i>
-                    새 스케줄 등록
+                    <span>새 스케줄 등록</span>
                 </h3>
                 <button onclick="closeAddModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
                     <i data-lucide="x" class="w-5 h-5"></i>
@@ -299,7 +299,7 @@
 
                 <div class="pt-2 flex items-center justify-end gap-2">
                     <button type="button" onclick="closeAddModal()" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">취소</button>
-                    <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm">저장하기</button>
+                    <button type="submit" id="add-modal-submit-btn" class="px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm">저장하기</button>
                 </div>
             </form>
         </div>
@@ -386,10 +386,16 @@
                     <p id="detail-modal-memo" class="leading-relaxed break-keep"></p>
                 </div>
                 <div class="pt-2 flex items-center justify-between gap-2 border-t border-slate-100">
-                    <button type="button" id="detail-modal-delete-btn" class="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 transition-colors">
-                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                        <span>일정 삭제</span>
-                    </button>
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" id="detail-modal-delete-btn" class="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 transition-colors">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            <span>일정 삭제</span>
+                        </button>
+                        <button type="button" id="detail-modal-edit-btn" class="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-bold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 transition-colors">
+                            <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                            <span>편집</span>
+                        </button>
+                    </div>
                     <button type="button" onclick="closeScheduleDetailModal()" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-slate-800 hover:bg-slate-900">
                         확인
                     </button>
@@ -612,6 +618,7 @@
         let lastCapturedBlob = null;
         let currentCaptureLayout = 'portrait';
         let mobileWeekSubMode = 'list';
+        let editingScheduleId = null;
         const HOUR_HEIGHT = 68;
 
         // 초기화
@@ -836,7 +843,7 @@
                     const primaryTheme = memberObjs[0] ? (COLOR_THEMES[memberObjs[0].color] || COLOR_THEMES.sky) : COLOR_THEMES.sky;
 
                     html += `
-                        <div class="rounded-xl border p-3 sm:p-4 flex items-start justify-between gap-2.5 transition-all ${primaryTheme.card}">
+                        <div onclick="openScheduleDetailModal('${item.id}', '${iso}')" class="rounded-xl border p-3 sm:p-4 flex items-start justify-between gap-2.5 transition-all cursor-pointer ${primaryTheme.card}">
                             <div class="space-y-1">
                                 <div class="flex flex-wrap items-center gap-1.5">
                                     <span class="text-xs font-bold ${primaryTheme.time}">
@@ -849,7 +856,7 @@
                                 <div class="text-sm sm:text-base font-bold text-slate-900">${escapeHtml(item.title)}</div>
                                 ${item.memo ? `<div class="text-xs text-slate-600">📝 ${escapeHtml(item.memo)}</div>` : ''}
                             </div>
-                            <button onclick="deleteSchedule('${item.id}')" class="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-white/60 shrink-0" title="삭제">
+                            <button onclick="event.stopPropagation(); deleteSchedule('${item.id}')" class="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-white/60 shrink-0" title="삭제">
                                 <i data-lucide="trash-2" class="w-4 h-4"></i>
                             </button>
                         </div>
@@ -921,7 +928,7 @@
                         const primaryTheme = memberObjs[0] ? (COLOR_THEMES[memberObjs[0].color] || COLOR_THEMES.sky) : COLOR_THEMES.sky;
 
                         mobileListHtml += `
-                            <div class="rounded-lg border px-2.5 py-2 flex items-center justify-between gap-2 ${primaryTheme.card}">
+                            <div onclick="openScheduleDetailModal('${item.id}', '${wd.iso}')" class="rounded-lg border px-2.5 py-2 flex items-center justify-between gap-2 cursor-pointer ${primaryTheme.card}">
                                 <div class="min-w-0 flex-1">
                                     <div class="flex items-center gap-1.5 flex-wrap">
                                         <span class="text-[11px] font-bold ${primaryTheme.time}">${item.startTime}${item.endTime ? '~' + item.endTime : ''}</span>
@@ -929,7 +936,7 @@
                                     </div>
                                     ${item.memo ? `<div class="text-[11px] text-slate-600 mt-0.5 truncate">📝 ${escapeHtml(item.memo)}</div>` : ''}
                                 </div>
-                                <button onclick="deleteSchedule('${item.id}')" class="p-1 text-slate-400 hover:text-rose-600 shrink-0" title="삭제">
+                                <button onclick="event.stopPropagation(); deleteSchedule('${item.id}')" class="p-1 text-slate-400 hover:text-rose-600 shrink-0" title="삭제">
                                     <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                                 </button>
                             </div>
@@ -1069,7 +1076,7 @@
                     const primaryTheme = memberObjs[0] ? (COLOR_THEMES[memberObjs[0].color] || COLOR_THEMES.sky) : COLOR_THEMES.sky;
 
                     eventsHtml += `
-                        <div onclick="event.stopPropagation(); bringToFront(this);"
+                        <div onclick="event.stopPropagation(); bringToFront(this); openScheduleDetailModal('${item.id}', '${wd.iso}');"
                              style="top: ${topPx + 2}px; min-height: ${heightPx - 4}px; ${leftCss} ${rightCss} z-index: ${zIndex};"
                              class="schedule-card absolute rounded-lg border p-1.5 shadow-xs transition-all group cursor-pointer ${primaryTheme.card}">
                             <div style="padding-top: ${textPaddingTop}px;" class="flex flex-col gap-0.5">
@@ -1270,55 +1277,21 @@
 
             window.familyMembers.push({
                 id: 'member-' + Date.now(),
-                name,
-                role,
-                color
-            });
+        // 스케줄 등록/편집 모달 제어
+        function openAddModal(defaultDay = 'mon', defaultStartTime = '15:00', defaultDateIso = '', editItem = null) {
+            editingScheduleId = editItem ? editItem.id : null;
 
-            nameInput.value = '';
-            saveAllData();
-            renderMemberListInModal();
-            window.renderAllUI();
-            showToast(`${name}님이 공유 인원에 추가되었습니다.`);
-        }
+            const headingSpan = document.querySelector('#add-modal-heading span');
+            const submitBtn = document.getElementById('add-modal-submit-btn');
+            if (headingSpan) headingSpan.textContent = editItem ? '스케줄 편집' : '새 스케줄 등록';
+            if (submitBtn) submitBtn.textContent = editItem ? '수정 완료' : '저장하기';
 
-        function deleteMember(memberId) {
-            window.familyMembers = window.familyMembers.filter(m => m.id !== memberId);
-            if (currentFilter === memberId) currentFilter = 'all';
-            saveAllData();
-            renderMemberListInModal();
-            window.renderAllUI();
-            showToast('구성원이 목록에서 제거되었습니다.');
-        }
-
-        function applyRoomCode() {
-            const code = document.getElementById('family-room-code-input').value.trim();
-            if (!code) return;
-            window.familyRoomCode = code;
-            window.saveLocalBackup();
-            if (window.subscribeFamilyRoom) window.subscribeFamilyRoom(code);
-            showToast(`가족 방 [${code}]에 연결되었습니다.`);
-        }
-
-        function copyShareInviteText() {
-            const code = document.getElementById('family-room-code-input').value.trim() || window.familyRoomCode;
-            const pageUrl = window.location.href;
-            const text = `[우리 가족 스케줄 공유]\n접속 링크: ${pageUrl}\n공유 방 코드: ${code}\n링크를 열고 '공유 인원'에서 위 방 코드를 입력해 주세요!`;
-            const ta = document.createElement('textarea');
-            ta.value = text;
-            document.body.appendChild(ta);
-            ta.select();
-            document.execCommand('copy');
-            document.body.removeChild(ta);
-            showToast('접속 링크와 초대 문구가 복사되었습니다.');
-        }
-
-        // 스케줄 등록 모달 제어
-        function openAddModal(defaultDay = 'mon', defaultStartTime = '15:00', defaultDateIso = '') {
             const boxContainer = document.getElementById('modal-member-checkboxes');
             boxContainer.innerHTML = window.familyMembers.map((m, idx) => {
                 const theme = COLOR_THEMES[m.color] || COLOR_THEMES.sky;
-                const shouldCheck = currentFilter !== 'all' ? (currentFilter === m.id) : (idx === 0);
+                const shouldCheck = editItem
+                    ? (editItem.members || []).includes(m.id)
+                    : (currentFilter !== 'all' ? (currentFilter === m.id) : (idx === 0));
                 return `
                     <label class="cursor-pointer">
                         <input type="checkbox" name="scheduleMembers" value="${m.id}" class="peer sr-only" ${shouldCheck ? 'checked' : ''}>
@@ -1330,24 +1303,35 @@
                 `;
             }).join('');
 
-            document.getElementById('input-day').value = defaultDay;
-            document.getElementById('input-date').value = defaultDateIso || formatDateISO(anchorDate);
-            document.getElementById('input-start-time').value = defaultStartTime;
+            const scheduleType = editItem ? (editItem.type || 'weekly') : 'weekly';
+            const typeRadio = document.querySelector(`input[name="scheduleType"][value="${scheduleType}"]`);
+            if (typeRadio) typeRadio.checked = true;
+            toggleScheduleTypeUI();
 
-            const [h, m] = defaultStartTime.split(':').map(Number);
-            const endH = Math.min(23, h + 1);
-            document.getElementById('input-end-time').value = `${String(endH).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+            document.getElementById('input-day').value = editItem ? (editItem.day || 'mon') : defaultDay;
+            document.getElementById('input-date').value = editItem ? (editItem.date || formatDateISO(anchorDate)) : (defaultDateIso || formatDateISO(anchorDate));
+            document.getElementById('input-start-time').value = editItem ? editItem.startTime : defaultStartTime;
 
-            document.getElementById('input-title').value = '';
-            document.getElementById('input-memo').value = '';
+            if (editItem) {
+                document.getElementById('input-end-time').value = editItem.endTime || '';
+            } else {
+                const [h, m] = defaultStartTime.split(':').map(Number);
+                const endH = Math.min(23, h + 1);
+                document.getElementById('input-end-time').value = `${String(endH).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+            }
+
+            document.getElementById('input-title').value = editItem ? editItem.title : '';
+            document.getElementById('input-memo').value = editItem ? (editItem.memo || '') : '';
 
             const modal = document.getElementById('add-modal');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
+            lucide.createIcons();
             setTimeout(() => document.getElementById('input-title').focus(), 50);
         }
 
         function closeAddModal() {
+            editingScheduleId = null;
             const modal = document.getElementById('add-modal');
             modal.classList.add('hidden');
             modal.classList.remove('flex');
@@ -1377,6 +1361,29 @@
             const memo = document.getElementById('input-memo').value.trim();
 
             if (!title) return;
+
+            if (editingScheduleId) {
+                const idx = window.schedules.findIndex(s => s.id === editingScheduleId);
+                if (idx !== -1) {
+                    window.schedules[idx] = {
+                        ...window.schedules[idx],
+                        members,
+                        type,
+                        day,
+                        date,
+                        startTime,
+                        endTime,
+                        title,
+                        memo
+                    };
+                }
+                editingScheduleId = null;
+                saveAllData();
+                window.renderAllUI();
+                closeAddModal();
+                showToast('일정이 수정되었습니다.');
+                return;
+            }
 
             window.schedules.push({
                 id: 'sch-' + Date.now(),
@@ -1645,6 +1652,12 @@
             deleteBtn.onclick = function() {
                 deleteSchedule(item.id);
                 closeScheduleDetailModal();
+            };
+
+            const editBtn = document.getElementById('detail-modal-edit-btn');
+            editBtn.onclick = function() {
+                closeScheduleDetailModal();
+                openAddModal(item.day || 'mon', item.startTime || '15:00', item.date || dateIso, item);
             };
 
             const modal = document.getElementById('schedule-detail-modal');
