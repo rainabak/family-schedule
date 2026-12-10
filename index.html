@@ -527,21 +527,30 @@
         };
 
         let unsubscribeRoom = null;
-        window.subscribeFamilyRoom = function(roomCode) {
-            if (!window._cloudDb || !window._cloudUser || !roomCode) return;
+        window.subscribeFamilyRoom = async function(roomCode) {
+            if (!roomCode) return;
+            // Firebase 인증이 아직 완료되지 않았다면 완료될 때까지 대기
+            if (!window._cloudDb || !window._cloudUser) {
+                await window.initCloudSync();
+            }
+            if (!window._cloudDb || !window._cloudUser) return;
             if (unsubscribeRoom) unsubscribeRoom();
 
-            const safeCode = roomCode.trim().replace(/[^a-zA-Z0-9가-힣-_!@#$%^&*]/g, '_');
+            const safeCode = roomCode.trim().replace(/[^a-zA-Z0-9가-힣-_]/g, '_');
             const roomDocRef = doc(window._cloudDb, 'artifacts', window._cloudAppId, 'public', 'data', 'family_rooms', safeCode);
 
             const badge = document.getElementById('sync-status-badge');
             if (badge) {
-                badge.className = 'inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0';
-                badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> 실시간 동기화';
+                badge.className = 'inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 shrink-0';
+                badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping"></span> 불러오는 중...';
             }
 
             unsubscribeRoom = onSnapshot(roomDocRef, (snap) => {
                 const diagEl = document.getElementById('db-diagnostic-status');
+                if (badge) {
+                    badge.className = 'inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0';
+                    badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> 실시간 동기화';
+                }
                 if (snap.exists()) {
                     const data = snap.data();
                     if (Array.isArray(data.members)) {
@@ -560,7 +569,7 @@
                     window.schedules = [];
                     window.renderAllUI();
                     if (diagEl) {
-                        diagEl.textContent = `🟡 새 방 생성 준비됨 (인원과 일정을 등록해 주세요)`;
+                        diagEl.textContent = `🟡 [${safeCode}] 방 데이터 없음 (새로 등록 가능)`;
                     }
                 }
             }, (error) => {
@@ -578,7 +587,7 @@
                 return;
             }
             try {
-                const safeCode = window.familyRoomCode.trim().replace(/[^a-zA-Z0-9가-힣-_!@#$%^&*]/g, '_');
+                const safeCode = window.familyRoomCode.trim().replace(/[^a-zA-Z0-9가-힣-_]/g, '_');
                 const roomDocRef = doc(window._cloudDb, 'artifacts', window._cloudAppId, 'public', 'data', 'family_rooms', safeCode);
                 await setDoc(roomDocRef, {
                     members: window.familyMembers,
