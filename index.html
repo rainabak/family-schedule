@@ -29,6 +29,37 @@
 </head>
 <body class="text-slate-800 antialiased min-h-screen flex flex-col">
 
+    <!-- 최초 접속 시 가족 방 비밀번호(방 코드) 입력 보안 게이트 모달 -->
+    <div id="room-gate-modal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-[70] hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full overflow-hidden border border-slate-200 p-6 space-y-4">
+            <div class="flex items-center gap-3">
+                <div class="bg-indigo-600 text-white p-2.5 rounded-xl shadow-sm shadow-indigo-200">
+                    <i data-lucide="lock" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h2 class="text-base sm:text-lg font-bold text-slate-900">가족 전용 방 입장</h2>
+                    <p class="text-xs text-slate-500">공유받은 가족 방 코드를 입력해 주세요</p>
+                </div>
+            </div>
+            <form onsubmit="handleGateEnter(event)" class="space-y-3">
+                <div>
+                    <label for="gate-room-code-input" class="block text-xs font-bold text-slate-700 mb-1.5">가족 방 코드 (비밀번호)</label>
+                    <input type="password" id="gate-room-code-input" required placeholder="가족 방 코드를 입력하세요" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <div class="mt-1.5 flex items-center justify-between">
+                        <label class="inline-flex items-center gap-1.5 text-[11px] text-slate-500 cursor-pointer">
+                            <input type="checkbox" onchange="document.getElementById('gate-room-code-input').type = this.checked ? 'text' : 'password'" class="rounded border-slate-300">
+                            <span>입력 글자 보기</span>
+                        </label>
+                        <span class="text-[11px] text-slate-400">1회 입력 시 기기에 저장됨</span>
+                    </div>
+                </div>
+                <button type="submit" class="w-full py-2.5 rounded-xl text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm transition-colors">
+                    우리 가족 시간표 열기
+                </button>
+            </form>
+        </div>
+    </div>
+
     <!-- 상단 헤더 영역 (모바일 슬림 최적화) -->
     <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
         <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5 sm:py-3.5">
@@ -42,9 +73,9 @@
                         <div class="min-w-0">
                             <div class="flex items-center gap-1.5 flex-wrap">
                                 <h1 class="text-sm sm:text-xl font-bold text-slate-900 tracking-tight truncate">우리 가족 스케줄 공유</h1>
-                                <span id="sync-status-badge" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
-                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                                    공유 중
+                                <span id="sync-status-badge" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200 shrink-0">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+                                    방 코드 대기
                                 </span>
                             </div>
                             <p class="hidden sm:block text-xs text-slate-500 mt-0.5">일 · 주 · 월 단위 보기 및 가족 구성원별 맞춤 시간표</p>
@@ -131,7 +162,7 @@
 
             <div class="flex items-center gap-2 text-[11px] sm:text-xs text-slate-500">
                 <span class="hidden md:inline">같은 시간대 중복 등록 가능 · 빈 칸 클릭 시 바로 등록</span>
-                <button onclick="resetToSample()" class="underline text-slate-400 hover:text-indigo-600 shrink-0">초기화</button>
+                <button onclick="lockRoomAndExit()" class="underline text-slate-400 hover:text-rose-600 shrink-0" title="현재 기기에서 방 코드 잠금">방 잠금</button>
             </div>
         </div>
     </div>
@@ -160,11 +191,11 @@
                 <!-- 가족 공유 방 코드 영역 -->
                 <div class="bg-indigo-50/80 border border-indigo-100 rounded-xl p-3.5 sm:p-4">
                     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5 mb-2">
-                        <span class="text-xs font-bold text-indigo-800">가족 실시간 공유 방 코드</span>
-                        <span class="text-[11px] text-indigo-600">같은 코드를 입력하면 일정이 실시간 동기화됩니다</span>
+                        <span class="text-xs font-bold text-indigo-800">가족 실시간 공유 방 코드 (비밀번호)</span>
+                        <span class="text-[11px] text-indigo-600">가족만 아는 복잡한 코드를 권장합니다</span>
                     </div>
                     <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                        <input type="text" id="family-room-code-input" class="w-full min-w-0 sm:flex-1 rounded-xl border border-indigo-200 bg-white px-3 py-2 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="">
+                        <input type="text" id="family-room-code-input" class="w-full min-w-0 sm:flex-1 rounded-xl border border-indigo-200 bg-white px-3 py-2 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="방 코드를 입력하세요">
                         <div class="flex items-center gap-2 shrink-0">
                             <button type="button" onclick="applyRoomCode()" class="flex-1 sm:flex-initial px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 text-center">
                                 방 연결
@@ -391,7 +422,7 @@
         </div>
     </div>
 
-    <!-- 일정 상세 보기 툴팁/팝업 모달 (월간 달력 일정 클릭 시) -->
+    <!-- 일정 상세 보기 툴팁/팝업 모달 -->
     <div id="schedule-detail-modal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-2xs z-50 hidden items-center justify-center p-4" onclick="closeScheduleDetailModal()">
         <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full overflow-hidden border border-slate-200 transform transition-all" onclick="event.stopPropagation()">
             <div id="detail-modal-header" class="px-5 py-3.5 bg-slate-50 border-b border-slate-100 flex items-center justify-between gap-2">
@@ -446,7 +477,6 @@
         import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-        // 발급받으신 Firebase 실시간 DB 설정 연결 완료
         const MANUAL_FIREBASE_CONFIG = {
             apiKey: "AIzaSyAsga_TsRlEB6tXegMuopA2ILXbKCZJG6E",
             authDomain: "family-schedule-9b128.firebaseapp.com",
@@ -479,16 +509,14 @@
                 window._cloudAppId = appId;
                 window._cloudUser = auth.currentUser;
 
-                const badge = document.getElementById('sync-status-badge');
-                if (badge) {
-                    badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> 실시간 동기화';
-                }
                 const diagEl = document.getElementById('db-diagnostic-status');
                 if (diagEl) {
-                    diagEl.textContent = `🟢 DB 연결 완료 (${appId})`;
+                    diagEl.textContent = `🟢 DB 연결 완료 (방 코드 입력 대기)`;
                 }
 
-                window.subscribeFamilyRoom(window.familyRoomCode);
+                if (window.familyRoomCode) {
+                    window.subscribeFamilyRoom(window.familyRoomCode);
+                }
             } catch (err) {
                 console.warn('오프라인/로컬 모드로 동작합니다:', err);
                 const diagEl = document.getElementById('db-diagnostic-status');
@@ -500,11 +528,17 @@
 
         let unsubscribeRoom = null;
         window.subscribeFamilyRoom = function(roomCode) {
-            if (!window._cloudDb || !window._cloudUser) return;
+            if (!window._cloudDb || !window._cloudUser || !roomCode) return;
             if (unsubscribeRoom) unsubscribeRoom();
 
-            const safeCode = (roomCode || '').replace(/[^a-zA-Z0-9가-힣-_]/g, '_');
+            const safeCode = roomCode.trim().replace(/[^a-zA-Z0-9가-힣-_!@#$%^&*]/g, '_');
             const roomDocRef = doc(window._cloudDb, 'artifacts', window._cloudAppId, 'public', 'data', 'family_rooms', safeCode);
+
+            const badge = document.getElementById('sync-status-badge');
+            if (badge) {
+                badge.className = 'inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0';
+                badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> 실시간 동기화';
+            }
 
             unsubscribeRoom = onSnapshot(roomDocRef, (snap) => {
                 const diagEl = document.getElementById('db-diagnostic-status');
@@ -522,8 +556,11 @@
                     window.saveLocalBackup();
                     window.renderAllUI();
                 } else {
+                    window.familyMembers = [];
+                    window.schedules = [];
+                    window.renderAllUI();
                     if (diagEl) {
-                        diagEl.textContent = `🟡 DB에 저장된 방 데이터 없음 (빈 상태)`;
+                        diagEl.textContent = `🟡 새 방 생성 준비됨 (인원과 일정을 등록해 주세요)`;
                     }
                 }
             }, (error) => {
@@ -536,12 +573,12 @@
         };
 
         window.pushToCloudRoom = async function(showAlertToast = false) {
-            if (!window._cloudDb || !window._cloudUser) {
-                if (showAlertToast && window.showToast) window.showToast('DB가 아직 연결되지 않았습니다.');
+            if (!window._cloudDb || !window._cloudUser || !window.familyRoomCode) {
+                if (showAlertToast && window.showToast) window.showToast('먼저 가족 방 코드를 입력해 연결해 주세요.');
                 return;
             }
             try {
-                const safeCode = (window.familyRoomCode || '').replace(/[^a-zA-Z0-9가-힣-_]/g, '_');
+                const safeCode = window.familyRoomCode.trim().replace(/[^a-zA-Z0-9가-힣-_!@#$%^&*]/g, '_');
                 const roomDocRef = doc(window._cloudDb, 'artifacts', window._cloudAppId, 'public', 'data', 'family_rooms', safeCode);
                 await setDoc(roomDocRef, {
                     members: window.familyMembers,
@@ -637,7 +674,7 @@
             }
         };
 
-        // 전역 상태 (하드코딩 없이 순수 Firebase DB에서만 불러옴)
+        // 전역 상태 (보안을 위해 기본 방 코드 하드코딩 제거)
         window.familyMembers = [];
         window.schedules = [];
         window.familyRoomCode = '';
@@ -655,18 +692,68 @@
         document.addEventListener('DOMContentLoaded', () => {
             loadLocalData();
             renderAllUI();
+            if (!window.familyRoomCode) {
+                openRoomGateModal();
+            }
             lucide.createIcons();
         });
+
+        function openRoomGateModal() {
+            const gate = document.getElementById('room-gate-modal');
+            if (!gate) return;
+            gate.classList.remove('hidden');
+            gate.classList.add('flex');
+            lucide.createIcons();
+            setTimeout(() => {
+                const inp = document.getElementById('gate-room-code-input');
+                if (inp) inp.focus();
+            }, 50);
+        }
+
+        function closeRoomGateModal() {
+            const gate = document.getElementById('room-gate-modal');
+            if (!gate) return;
+            gate.classList.add('hidden');
+            gate.classList.remove('flex');
+        }
+
+        function handleGateEnter(e) {
+            e.preventDefault();
+            const inp = document.getElementById('gate-room-code-input');
+            const code = inp ? inp.value.trim() : '';
+            if (!code) return;
+            window.familyRoomCode = code;
+            window.saveLocalBackup();
+            closeRoomGateModal();
+            if (window.subscribeFamilyRoom) window.subscribeFamilyRoom(code);
+            showToast('가족 방에 연결되었습니다.');
+        }
+
+        function lockRoomAndExit() {
+            localStorage.removeItem('family_room_code');
+            window.familyRoomCode = '';
+            window.familyMembers = [];
+            window.schedules = [];
+            window.renderAllUI();
+            const badge = document.getElementById('sync-status-badge');
+            if (badge) {
+                badge.className = 'inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200 shrink-0';
+                badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span> 방 코드 대기';
+            }
+            const inp = document.getElementById('gate-room-code-input');
+            if (inp) inp.value = '';
+            openRoomGateModal();
+        }
 
         function loadLocalData() {
             try {
                 const savedRoom = localStorage.getItem('family_room_code');
-                if (savedRoom) window.familyRoomCode = savedRoom;
-
+                window.familyRoomCode = savedRoom ? savedRoom.trim() : '';
                 window.familyMembers = [];
                 window.schedules = [];
             } catch (e) {
                 console.error('초기화 실패:', e);
+                window.familyRoomCode = '';
                 window.familyMembers = [];
                 window.schedules = [];
             }
@@ -674,9 +761,9 @@
 
         window.saveLocalBackup = function() {
             try {
-                localStorage.setItem('family_room_code', window.familyRoomCode);
-                localStorage.setItem('family_members_v1', JSON.stringify(window.familyMembers));
-                localStorage.setItem('family_schedules_v3', JSON.stringify(window.schedules));
+                if (window.familyRoomCode) {
+                    localStorage.setItem('family_room_code', window.familyRoomCode);
+                }
             } catch (e) {
                 console.error('로컬 백업 실패:', e);
             }
@@ -700,16 +787,13 @@
         function renderPersonFilterBar() {
             const bar = document.getElementById('person-filter-bar');
 
-            // 현재 등록된 스케줄에 포함된 구성원 ID 집합 추출
             const scheduledMemberIds = new Set();
             (window.schedules || []).forEach(sch => {
                 (sch.members || []).forEach(id => scheduledMemberIds.add(id));
             });
 
-            // 스케줄에 등록된 사람만 필터 버튼 대상으로 선별
             const filterableMembers = window.familyMembers.filter(m => scheduledMemberIds.has(m.id));
 
-            // 현재 선택된 필터 대상의 일정이 모두 삭제된 경우 '전체'로 자동 복귀
             if (currentFilter !== 'all' && !filterableMembers.some(m => m.id === currentFilter)) {
                 currentFilter = 'all';
             }
@@ -1236,7 +1320,7 @@
 
         // 공유 인원 설정 모달 제어
         function openShareModal() {
-            document.getElementById('family-room-code-input').value = window.familyRoomCode;
+            document.getElementById('family-room-code-input').value = window.familyRoomCode || '';
             renderMemberListInModal();
             const modal = document.getElementById('share-modal');
             modal.classList.remove('hidden');
@@ -1269,7 +1353,7 @@
         function renderMemberListInModal() {
             const listEl = document.getElementById('member-list-container');
             if (!window.familyMembers || window.familyMembers.length === 0) {
-                listEl.innerHTML = `<div class="p-4 text-center text-xs text-slate-400 bg-slate-50 rounded-xl border border-dashed border-slate-200">등록된 공유 인원이 없습니다. 아래에서 구성원을 추가해 주세요.</div>`;
+                listEl.innerHTML = `<div class="p-4 text-center text-xs text-slate-400 bg-slate-50 rounded-xl border border-dashed border-slate-200">등록된 공유 인원이 없습니다. 상단 '공유 인원 추가'에서 구성원을 등록해 주세요.</div>`;
                 return;
             }
             const colorOptions = [
@@ -1367,12 +1451,12 @@
             window.familyRoomCode = code;
             window.saveLocalBackup();
             if (window.subscribeFamilyRoom) window.subscribeFamilyRoom(code);
-            showToast(`가족 방 [${code}]에 연결되었습니다.`);
+            showToast('가족 방에 연결되었습니다.');
         }
 
         function copyShareInviteText() {
             const code = document.getElementById('family-room-code-input').value.trim() || window.familyRoomCode;
-            const text = `[우리 가족 스케줄 공유]\n접속 링크: https://rainabak.github.io/family-schedule/\n공유 방 코드: ${code}\n링크를 열고 '공유 인원'에서 위 방 코드를 입력해 주세요!`;
+            const text = `[우리 가족 스케줄 공유]\n접속 링크: https://rainabak.github.io/family-schedule/\n공유 방 코드: ${code}\n링크를 열고 위 가족 방 코드를 입력해 주세요!`;
             const ta = document.createElement('textarea');
             ta.value = text;
             document.body.appendChild(ta);
@@ -1384,6 +1468,12 @@
 
         // 스케줄 등록/편집 모달 제어
         function openAddModal(defaultDay = 'mon', defaultStartTime = '15:00', defaultDateIso = '', editItem = null) {
+            if (!window.familyMembers || window.familyMembers.length === 0) {
+                showToast('먼저 상단 [공유 인원 추가]에서 대상자를 등록해 주세요.');
+                openAddMemberModal();
+                return;
+            }
+
             editingScheduleId = editItem ? editItem.id : null;
 
             const headingSpan = document.querySelector('#add-modal-heading span');
@@ -1513,14 +1603,6 @@
             saveAllData();
             window.renderAllUI();
             showToast('일정이 삭제되었습니다.');
-        }
-
-        function resetToSample() {
-            window.familyMembers = [];
-            window.schedules = [];
-            saveAllData();
-            window.renderAllUI();
-            showToast('모든 사용자 및 일정이 초기화되었습니다.');
         }
 
         function bringToFront(el) {
@@ -1723,7 +1805,7 @@
             document.getElementById('fullscreen-image-overlay').classList.remove('flex');
         }
 
-        // 월간 달력 등 일정 아이콘 클릭 시 상세 보기 툴팁/팝업 열기
+        // 일정 상세 보기 툴팁/팝업 열기
         function openScheduleDetailModal(scheduleId, dateIso = '') {
             const item = window.schedules.find(s => s.id === scheduleId);
             if (!item) return;
