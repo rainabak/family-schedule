@@ -1277,6 +1277,48 @@
 
             window.familyMembers.push({
                 id: 'member-' + Date.now(),
+                name,
+                role,
+                color
+            });
+
+            nameInput.value = '';
+            saveAllData();
+            renderMemberListInModal();
+            window.renderAllUI();
+            showToast(`${name}님이 공유 인원에 추가되었습니다.`);
+        }
+
+        function deleteMember(memberId) {
+            window.familyMembers = window.familyMembers.filter(m => m.id !== memberId);
+            if (currentFilter === memberId) currentFilter = 'all';
+            saveAllData();
+            renderMemberListInModal();
+            window.renderAllUI();
+            showToast('구성원이 목록에서 제거되었습니다.');
+        }
+
+        function applyRoomCode() {
+            const code = document.getElementById('family-room-code-input').value.trim();
+            if (!code) return;
+            window.familyRoomCode = code;
+            window.saveLocalBackup();
+            if (window.subscribeFamilyRoom) window.subscribeFamilyRoom(code);
+            showToast(`가족 방 [${code}]에 연결되었습니다.`);
+        }
+
+        function copyShareInviteText() {
+            const code = document.getElementById('family-room-code-input').value.trim() || window.familyRoomCode;
+            const text = `[우리 가족 스케줄 공유]\n접속 링크: https://rainabak.github.io/family-schedule/\n공유 방 코드: ${code}\n링크를 열고 '공유 인원'에서 위 방 코드를 입력해 주세요!`;
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            showToast('가족 초대 안내 문구가 복사되었습니다.');
+        }
+
         // 스케줄 등록/편집 모달 제어
         function openAddModal(defaultDay = 'mon', defaultStartTime = '15:00', defaultDateIso = '', editItem = null) {
             editingScheduleId = editItem ? editItem.id : null;
