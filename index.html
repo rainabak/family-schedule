@@ -164,7 +164,7 @@
                         <span class="text-[11px] text-indigo-600">같은 코드를 입력하면 일정이 실시간 동기화됩니다</span>
                     </div>
                     <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                        <input type="text" id="family-room-code-input" class="w-full min-w-0 sm:flex-1 rounded-xl border border-indigo-200 bg-white px-3 py-2 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="예: 우리집-7824">
+                        <input type="text" id="family-room-code-input" class="w-full min-w-0 sm:flex-1 rounded-xl border border-indigo-200 bg-white px-3 py-2 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="">
                         <div class="flex items-center gap-2 shrink-0">
                             <button type="button" onclick="applyRoomCode()" class="flex-1 sm:flex-initial px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 text-center">
                                 방 연결
@@ -503,7 +503,7 @@
             if (!window._cloudDb || !window._cloudUser) return;
             if (unsubscribeRoom) unsubscribeRoom();
 
-            const safeCode = (roomCode || '우리집-7824').replace(/[^a-zA-Z0-9가-힣-_]/g, '_');
+            const safeCode = (roomCode || '').replace(/[^a-zA-Z0-9가-힣-_]/g, '_');
             const roomDocRef = doc(window._cloudDb, 'artifacts', window._cloudAppId, 'public', 'data', 'family_rooms', safeCode);
 
             unsubscribeRoom = onSnapshot(roomDocRef, (snap) => {
@@ -541,7 +541,7 @@
                 return;
             }
             try {
-                const safeCode = (window.familyRoomCode || '우리집-7824').replace(/[^a-zA-Z0-9가-힣-_]/g, '_');
+                const safeCode = (window.familyRoomCode || '').replace(/[^a-zA-Z0-9가-힣-_]/g, '_');
                 const roomDocRef = doc(window._cloudDb, 'artifacts', window._cloudAppId, 'public', 'data', 'family_rooms', safeCode);
                 await setDoc(roomDocRef, {
                     members: window.familyMembers,
@@ -640,7 +640,7 @@
         // 전역 상태 (하드코딩 없이 순수 Firebase DB에서만 불러옴)
         window.familyMembers = [];
         window.schedules = [];
-        window.familyRoomCode = '우리집-7824';
+        window.familyRoomCode = '';
         let currentFilter = 'all';
         let viewMode = 'week';
         let anchorDate = new Date();
