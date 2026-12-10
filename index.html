@@ -154,14 +154,20 @@
                 </div>
                 <div>
                     <h3 class="text-base sm:text-lg font-bold text-slate-900">가족 전용 방 입장</h3>
-                    <p class="text-xs text-slate-500">공유받은 가족 방 비밀번호(방 코드)를 입력하세요.</p>
+                    <p class="text-xs text-slate-500">공유받은 가족 방 코드를 입력하거나 새 방을 만드세요.</p>
                 </div>
             </div>
             <form onsubmit="handleGateEnter(event)" class="space-y-3">
                 <input type="text" id="gate-room-code-input" required placeholder="예: 우리집-7824" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                <button type="submit" class="w-full py-2.5 rounded-xl text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm">
-                    입장하기
-                </button>
+                <p id="gate-error-msg" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></p>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="submit" id="gate-enter-btn" class="w-full py-2.5 rounded-xl text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm transition-colors">
+                        입장하기
+                    </button>
+                    <button type="button" id="gate-create-btn" onclick="handleGateCreate()" class="w-full py-2.5 rounded-xl text-sm font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 transition-colors">
+                        방 추가
+                    </button>
+                </div>
             </form>
         </div>
     </div>
@@ -461,7 +467,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getFirestore, doc, getDoc, setDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         // 사용자 전용 Firebase 프로젝트 설정
         const DEFAULT_FIREBASE_CONFIG = {
@@ -582,6 +588,42 @@
                 unsubscribeRoom();
                 unsubscribeRoom = null;
             }
+        };
+
+        // DB에서 방 코드 존재 여부 확인
+        window.checkCloudRoomExists = async function(roomCode) {
+            let retries = 0;
+            while ((!window._cloudDb || !window._cloudUser) && retries < 25) {
+                await new Promise(r => setTimeout(r, 200));
+                retries++;
+            }
+            if (!window._cloudDb || !window._cloudUser) {
+                throw new Error('DB_NOT_READY');
+            }
+            const safeCode = roomCode.replace(/[^a-zA-Z0-9가-힣-_]/g, '_');
+            const roomDocRef = doc(window._cloudDb, 'artifacts', window._cloudAppId, 'public', 'data', 'family_rooms', safeCode);
+            const snap = await getDoc(roomDocRef);
+            return snap.exists();
+        };
+
+        // DB에 새 가족 방 생성
+        window.createNewCloudRoom = async function(roomCode) {
+            let retries = 0;
+            while ((!window._cloudDb || !window._cloudUser) && retries < 25) {
+                await new Promise(r => setTimeout(r, 200));
+                retries++;
+            }
+            if (!window._cloudDb || !window._cloudUser) {
+                throw new Error('DB_NOT_READY');
+            }
+            const safeCode = roomCode.replace(/[^a-zA-Z0-9가-힣-_]/g, '_');
+            const roomDocRef = doc(window._cloudDb, 'artifacts', window._cloudAppId, 'public', 'data', 'family_rooms', safeCode);
+            await setDoc(roomDocRef, {
+                members: [],
+                schedules: [],
+                createdAt: Date.now(),
+                updatedAt: Date.now()
+            });
         };
 
         window.addEventListener('DOMContentLoaded', () => {
@@ -725,6 +767,11 @@
         // 방 입장 잠금 모달 제어
         function openRoomGateModal() {
             const modal = document.getElementById('room-gate-modal');
+            const errEl = document.getElementById('gate-error-msg');
+            if (errEl) {
+                errEl.classList.add('hidden');
+                errEl.textContent = '';
+            }
             modal.classList.remove('hidden');
             modal.classList.add('flex');
             lucide.createIcons();
@@ -737,16 +784,89 @@
             modal.classList.remove('flex');
         }
 
-        function handleGateEnter(e) {
+        function showGateError(msg) {
+            const errEl = document.getElementById('gate-error-msg');
+            errEl.textContent = msg;
+            errEl.classList.remove('hidden');
+            showToast(msg);
+        }
+
+        async function handleGateEnter(e) {
             e.preventDefault();
             const code = document.getElementById('gate-room-code-input').value.trim();
             if (!code) return;
-            window.familyRoomCode = code;
-            window.saveLocalBackup();
-            resetInactivityTimer();
-            closeRoomGateModal();
-            if (window.subscribeFamilyRoom) window.subscribeFamilyRoom(code);
-            showToast(`가족 방 [${code}]에 입장했습니다.`);
+
+            const enterBtn = document.getElementById('gate-enter-btn');
+            const createBtn = document.getElementById('gate-create-btn');
+            const errEl = document.getElementById('gate-error-msg');
+            errEl.classList.add('hidden');
+
+            enterBtn.disabled = true;
+            createBtn.disabled = true;
+            enterBtn.textContent = '확인 중...';
+
+            try {
+                const exists = await window.checkCloudRoomExists(code);
+                if (!exists) {
+                    showGateError('방이 없습니다. 입력하신 방 코드를 확인하거나 [방 추가]를 눌러주세요.');
+                    return;
+                }
+
+                window.familyRoomCode = code;
+                window.saveLocalBackup();
+                resetInactivityTimer();
+                closeRoomGateModal();
+                if (window.subscribeFamilyRoom) window.subscribeFamilyRoom(code);
+                showToast(`가족 방 [${code}]에 입장했습니다.`);
+            } catch (err) {
+                showGateError('DB 연결 확인 중 오류가 발생했습니다. 네트워크를 확인 후 다시 시도해 주세요.');
+            } finally {
+                enterBtn.disabled = false;
+                createBtn.disabled = false;
+                enterBtn.textContent = '입장하기';
+            }
+        }
+
+        async function handleGateCreate() {
+            const code = document.getElementById('gate-room-code-input').value.trim();
+            if (!code) {
+                showGateError('새로 만들 방 코드를 먼저 입력해 주세요.');
+                document.getElementById('gate-room-code-input').focus();
+                return;
+            }
+
+            const enterBtn = document.getElementById('gate-enter-btn');
+            const createBtn = document.getElementById('gate-create-btn');
+            const errEl = document.getElementById('gate-error-msg');
+            errEl.classList.add('hidden');
+
+            enterBtn.disabled = true;
+            createBtn.disabled = true;
+            createBtn.textContent = '생성 중...';
+
+            try {
+                const exists = await window.checkCloudRoomExists(code);
+                if (exists) {
+                    showGateError('이미 존재하는 방 코드입니다. [입장하기]를 누르거나 다른 방 코드를 입력하세요.');
+                    return;
+                }
+
+                await window.createNewCloudRoom(code);
+                window.familyRoomCode = code;
+                window.familyMembers = [];
+                window.schedules = [];
+                window.saveLocalBackup();
+                resetInactivityTimer();
+                closeRoomGateModal();
+                if (window.subscribeFamilyRoom) window.subscribeFamilyRoom(code);
+                showToast(`새 가족 방 [${code}]이(가) 생성되었습니다.`);
+            } catch (err) {
+                showGateError('새 방 생성 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.');
+            } finally {
+                enterBtn.disabled = false;
+                createBtn.disabled = false;
+                createBtn.textContent = '방 추가';
+            }
         }
 
         function leaveFamilyRoom(customMessage) {
