@@ -215,9 +215,8 @@
                 <div>
                     <label for="new-member-role" class="block text-sm font-bold text-slate-700 mb-1.5">역할 구분</label>
                     <select id="new-member-role" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                        <option value="아이">아이 (스케줄 대상)</option>
-                        <option value="부모/관리자">부모 (등록·수정 가능)</option>
-                        <option value="가족/열람">가족·돌봄 (일정 공유)</option>
+                        <option value="스케줄 대상">스케줄 대상 (시간표 등록)</option>
+                        <option value="공유/열람">단순 공유·열람자 (일정 보기 전용)</option>
                     </select>
                 </div>
                 <div>
@@ -681,32 +680,32 @@
             } catch (e) {
                 console.error('로컬 백업 실패:', e);
             }
-        };
-
-        function saveAllData() {
-            window.saveLocalBackup();
-            if (window.pushToCloudRoom) window.pushToCloudRoom();
-        }
-
-        window.renderAllUI = function() {
-            document.getElementById('member-count-badge').textContent = window.familyMembers.length;
-            renderPersonFilterBar();
-            updateDateHeaderLabel();
-            renderCurrentView();
-            lucide.createIcons();
-        };
-
-        // 사람별 일정 보기 필터 바 렌더링
+        // 사람별 일정 보기 필터 바 렌더링 (실제 스케줄에 등록된 사람만 표시)
         function renderPersonFilterBar() {
             const bar = document.getElementById('person-filter-bar');
+
+            // 현재 등록된 스케줄에 포함된 구성원 ID 집합 추출
+            const scheduledMemberIds = new Set();
+            (window.schedules || []).forEach(sch => {
+                (sch.members || []).forEach(id => scheduledMemberIds.add(id));
+            });
+
+            // 스케줄에 등록된 사람만 필터 버튼 대상으로 선별
+            const filterableMembers = window.familyMembers.filter(m => scheduledMemberIds.has(m.id));
+
+            // 현재 선택된 필터 대상의 일정이 모두 삭제된 경우 '전체'로 자동 복귀
+            if (currentFilter !== 'all' && !filterableMembers.some(m => m.id === currentFilter)) {
+                currentFilter = 'all';
+            }
+
             let html = `
-                <span class="hidden sm:inline text-xs font-bold text-slate-400 mr-1 shrink-0">사람별:</span>
+                <span class="hidden sm:inline text-xs font-bold text-slate-400 mr-1 shrink-0">대상자별:</span>
                 <button onclick="setFilter('all')" class="px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-sm font-semibold transition-all shrink-0 ${currentFilter === 'all' ? 'bg-slate-800 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">
                     전체
                 </button>
             `;
 
-            window.familyMembers.forEach(m => {
+            filterableMembers.forEach(m => {
                 const theme = COLOR_THEMES[m.color] || COLOR_THEMES.sky;
                 const isActive = currentFilter === m.id;
                 html += `
