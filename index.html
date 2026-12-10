@@ -166,6 +166,13 @@
                             초대 복사
                         </button>
                     </div>
+                    <!-- DB 실시간 연결 상태 및 수동 저장/불러오기 확인 영역 -->
+                    <div class="mt-3 pt-2.5 border-t border-indigo-200/70 flex items-center justify-between gap-2">
+                        <span id="db-diagnostic-status" class="text-[11px] font-semibold text-indigo-700">🔄 DB 연결 상태 확인 중...</span>
+                        <button type="button" onclick="manualPushToCloud()" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-600 text-white hover:bg-emerald-700 shrink-0">
+                            ☁️ 지금 DB에 저장
+                        </button>
+                    </div>
                 </div>
 
                 <!-- 현재 공유 인원 목록 -->
@@ -440,10 +447,18 @@
                 if (badge) {
                     badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> 실시간 동기화';
                 }
+                const diagEl = document.getElementById('db-diagnostic-status');
+                if (diagEl) {
+                    diagEl.textContent = `🟢 DB 연결 완료 (${appId})`;
+                }
 
                 window.subscribeFamilyRoom(window.familyRoomCode);
             } catch (err) {
                 console.warn('오프라인/로컬 모드로 동작합니다:', err);
+                const diagEl = document.getElementById('db-diagnostic-status');
+                if (diagEl) {
+                    diagEl.textContent = `⚠️ DB 연결 오류: ${err.message || '설정 확인 필요'}`;
+                }
             }
         };
 
@@ -456,6 +471,7 @@
             const roomDocRef = doc(window._cloudDb, 'artifacts', window._cloudAppId, 'public', 'data', 'family_rooms', safeCode);
 
             unsubscribeRoom = onSnapshot(roomDocRef, (snap) => {
+                const diagEl = document.getElementById('db-diagnostic-status');
                 if (snap.exists()) {
                     const data = snap.data();
                     if (Array.isArray(data.members) && data.members.length > 0) {
@@ -464,18 +480,30 @@
                     if (Array.isArray(data.schedules)) {
                         window.schedules = data.schedules;
                     }
+                    if (diagEl) {
+                        diagEl.textContent = `🟢 DB 데이터 로드됨 (인원 ${window.familyMembers.length}명 · 일정 ${window.schedules.length}건)`;
+                    }
                     window.saveLocalBackup();
                     window.renderAllUI();
                 } else {
-                    window.pushToCloudRoom();
+                    if (diagEl) {
+                        diagEl.textContent = `🟡 DB에 저장된 방 데이터 없음 (빈 상태)`;
+                    }
                 }
             }, (error) => {
                 console.warn('실시간 동기화 수신 대기:', error);
+                const diagEl = document.getElementById('db-diagnostic-status');
+                if (diagEl) {
+                    diagEl.textContent = `🔴 DB 읽기 권한 오류: ${error.code || error.message}`;
+                }
             });
         };
 
-        window.pushToCloudRoom = async function() {
-            if (!window._cloudDb || !window._cloudUser) return;
+        window.pushToCloudRoom = async function(showAlertToast = false) {
+            if (!window._cloudDb || !window._cloudUser) {
+                if (showAlertToast && window.showToast) window.showToast('DB가 아직 연결되지 않았습니다.');
+                return;
+            }
             try {
                 const safeCode = (window.familyRoomCode || '우리집-7824').replace(/[^a-zA-Z0-9가-힣-_]/g, '_');
                 const roomDocRef = doc(window._cloudDb, 'artifacts', window._cloudAppId, 'public', 'data', 'family_rooms', safeCode);
@@ -484,9 +512,27 @@
                     schedules: window.schedules,
                     updatedAt: Date.now()
                 }, { merge: true });
+                const diagEl = document.getElementById('db-diagnostic-status');
+                if (diagEl) {
+                    diagEl.textContent = `🟢 DB 저장 완료 (인원 ${window.familyMembers.length}명 · 일정 ${window.schedules.length}건)`;
+                }
+                if (showAlertToast && window.showToast) {
+                    window.showToast('Firebase DB에 성공적으로 저장되었습니다!');
+                }
             } catch (err) {
                 console.warn('클라우드 저장 오류:', err);
+                const diagEl = document.getElementById('db-diagnostic-status');
+                if (diagEl) {
+                    diagEl.textContent = `🔴 DB 저장 실패: ${err.code || err.message}`;
+                }
+                if (showAlertToast && window.showToast) {
+                    window.showToast('DB 저장에 실패했습니다. 오류 메시지를 확인하세요.');
+                }
             }
+        };
+
+        window.manualPushToCloud = function() {
+            window.pushToCloudRoom(true);
         };
 
         window.addEventListener('DOMContentLoaded', () => {
@@ -588,6 +634,24 @@
         let currentFilter = 'all';
         let viewMode = 'week';
         let anchorDate = new Date();
+        // 기본 가족 구성원 목록 (DB에 데이터가 없을 때 최소 기본값)
+        const DEFAULT_MEMBERS = [
+            { id: 'kid1', name: '예린', role: '아이', color: 'sky' },
+            { id: 'kid2', name: '지호', role: '아이', color: 'rose' },
+            { id: 'mom', name: '엄마', role: '부모/관리자', color: 'emerald' },
+            { id: 'dad', name: '아빠', role: '부모/관리자', color: 'amber' }
+        ];
+
+        // 하드코딩된 샘플 스케줄 제거 (Firebase DB에서만 불러오도록 빈 배열로 설정)
+        const SAMPLE_SCHEDULES = [];
+
+        // 전역 상태
+        window.familyMembers = [];
+        window.schedules = [];
+        window.familyRoomCode = '우리집-7824';
+        let currentFilter = 'all';
+        let viewMode = 'week';
+        let anchorDate = new Date();
         let lastCapturedDataUrl = '';
         let lastCapturedBlob = null;
         let currentCaptureLayout = 'portrait';
@@ -606,31 +670,13 @@
                 const savedRoom = localStorage.getItem('family_room_code');
                 if (savedRoom) window.familyRoomCode = savedRoom;
 
-                const savedMembers = localStorage.getItem('family_members_v1');
-                if (savedMembers) {
-                    window.familyMembers = JSON.parse(savedMembers);
-                } else {
-                    window.familyMembers = [...DEFAULT_MEMBERS];
-                }
-
-                const savedSchedules = localStorage.getItem('family_schedules_v3') || localStorage.getItem('kids_weekly_schedules_v2');
-                if (savedSchedules) {
-                    const parsed = JSON.parse(savedSchedules);
-                    window.schedules = parsed
-                        .filter(item => !item.title.includes('태권도'))
-                        .map(item => ({
-                            ...item,
-                            members: Array.isArray(item.members) ? item.members : (item.kid ? [item.kid] : ['kid1']),
-                            type: item.type || 'weekly'
-                        }));
-                } else {
-                    window.schedules = [...SAMPLE_SCHEDULES];
-                }
-                saveLocalBackup();
-            } catch (e) {
-                console.error('로컬 데이터 로드 실패:', e);
+                // 하드코딩 샘플 데이터 대신 빈 상태로 시작하여 DB 데이터만 불러오도록 초기화
                 window.familyMembers = [...DEFAULT_MEMBERS];
-                window.schedules = [...SAMPLE_SCHEDULES];
+                window.schedules = [];
+            } catch (e) {
+                console.error('초기화 실패:', e);
+                window.familyMembers = [...DEFAULT_MEMBERS];
+                window.schedules = [];
             }
         }
 
@@ -834,16 +880,10 @@
                     const memberObjs = (item.members || []).map(id => window.familyMembers.find(m => m.id === id)).filter(Boolean);
                     const primaryTheme = memberObjs[0] ? (COLOR_THEMES[memberObjs[0].color] || COLOR_THEMES.sky) : COLOR_THEMES.sky;
 
-                    const badgesHtml = memberObjs.map(m => {
-                        const t = COLOR_THEMES[m.color] || COLOR_THEMES.sky;
-                        return `<span class="text-[11px] sm:text-xs font-bold px-1.5 sm:px-2 py-0.5 rounded-md ${t.badge}">${escapeHtml(m.name)}</span>`;
-                    }).join('');
-
                     html += `
                         <div class="rounded-xl border p-3 sm:p-4 flex items-start justify-between gap-2.5 transition-all ${primaryTheme.card}">
                             <div class="space-y-1">
                                 <div class="flex flex-wrap items-center gap-1.5">
-                                    ${badgesHtml}
                                     <span class="text-xs font-bold ${primaryTheme.time}">
                                         ${item.startTime}${item.endTime ? ' ~ ' + item.endTime : ''}
                                     </span>
@@ -924,16 +964,11 @@
                     items.forEach(item => {
                         const memberObjs = (item.members || []).map(id => window.familyMembers.find(m => m.id === id)).filter(Boolean);
                         const primaryTheme = memberObjs[0] ? (COLOR_THEMES[memberObjs[0].color] || COLOR_THEMES.sky) : COLOR_THEMES.sky;
-                        const badgesHtml = memberObjs.map(m => {
-                            const t = COLOR_THEMES[m.color] || COLOR_THEMES.sky;
-                            return `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${t.badge}">${escapeHtml(m.name)}</span>`;
-                        }).join('');
 
                         mobileListHtml += `
                             <div class="rounded-lg border px-2.5 py-2 flex items-center justify-between gap-2 ${primaryTheme.card}">
                                 <div class="min-w-0 flex-1">
                                     <div class="flex items-center gap-1.5 flex-wrap">
-                                        ${badgesHtml}
                                         <span class="text-[11px] font-bold ${primaryTheme.time}">${item.startTime}${item.endTime ? '~' + item.endTime : ''}</span>
                                         <span class="text-xs font-bold text-slate-900 truncate">${escapeHtml(item.title)}</span>
                                     </div>
@@ -1077,10 +1112,6 @@
 
                     const memberObjs = (item.members || []).map(id => window.familyMembers.find(m => m.id === id)).filter(Boolean);
                     const primaryTheme = memberObjs[0] ? (COLOR_THEMES[memberObjs[0].color] || COLOR_THEMES.sky) : COLOR_THEMES.sky;
-                    const badgesHtml = memberObjs.map(m => {
-                        const t = COLOR_THEMES[m.color] || COLOR_THEMES.sky;
-                        return `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${t.badge} leading-tight">${escapeHtml(m.name)}</span>`;
-                    }).join('');
 
                     eventsHtml += `
                         <div onclick="event.stopPropagation(); bringToFront(this);"
@@ -1088,13 +1119,12 @@
                              class="schedule-card absolute rounded-lg border p-1.5 shadow-xs transition-all group cursor-pointer ${primaryTheme.card}">
                             <div style="padding-top: ${textPaddingTop}px;" class="flex flex-col gap-0.5">
                                 <div class="flex items-start justify-between gap-1">
-                                    <div class="flex flex-wrap gap-1">${badgesHtml}</div>
+                                    <div class="text-[11px] sm:text-xs font-bold leading-snug break-keep">${escapeHtml(item.title)}</div>
                                     <button onclick="event.stopPropagation(); deleteSchedule('${item.id}')" title="삭제"
                                             class="opacity-0 group-hover:opacity-100 text-slate-400 hover:text-rose-600 p-0.5 rounded transition-opacity shrink-0">
                                         <i data-lucide="trash-2" class="w-3 h-3"></i>
                                     </button>
                                 </div>
-                                <div class="text-[11px] sm:text-xs font-bold leading-snug break-keep">${escapeHtml(item.title)}</div>
                                 <div class="text-[10px] sm:text-[11px] font-medium ${primaryTheme.time} leading-tight">${item.startTime}${item.endTime ? '~' + item.endTime : ''}</div>
                                 ${item.memo ? `<div class="text-[10px] text-slate-600 leading-snug break-keep">${escapeHtml(item.memo)}</div>` : ''}
                             </div>
@@ -1159,12 +1189,11 @@
                 const itemsHtml = items.map(item => {
                     const memberObjs = (item.members || []).map(id => window.familyMembers.find(m => m.id === id)).filter(Boolean);
                     const primaryTheme = memberObjs[0] ? (COLOR_THEMES[memberObjs[0].color] || COLOR_THEMES.sky) : COLOR_THEMES.sky;
-                    const namesStr = memberObjs.map(m => m.name).join(',');
                     return `
                         <div onclick="event.stopPropagation(); openScheduleDetailModal('${item.id}', '${iso}');"
                              class="text-[10px] sm:text-[11px] px-1 sm:px-1.5 py-0.5 rounded border truncate font-medium leading-tight cursor-pointer active:scale-95 transition-transform ${primaryTheme.card}"
-                             title="${namesStr} - ${item.title} (${item.startTime})">
-                            <span class="font-bold hidden sm:inline">${escapeHtml(namesStr)} </span>${escapeHtml(item.title)}
+                             title="${item.title} (${item.startTime})">
+                            ${escapeHtml(item.title)}
                         </div>
                     `;
                 }).join('');
@@ -1215,27 +1244,61 @@
 
         function renderMemberListInModal() {
             const listEl = document.getElementById('member-list-container');
+            const colorOptions = [
+                { key: 'sky', label: '하늘' },
+                { key: 'rose', label: '분홍' },
+                { key: 'emerald', label: '초록' },
+                { key: 'amber', label: '주황' },
+                { key: 'purple', label: '보라' }
+            ];
+
             listEl.innerHTML = window.familyMembers.map(m => {
                 const theme = COLOR_THEMES[m.color] || COLOR_THEMES.sky;
                 const canDelete = window.familyMembers.length > 1;
+                const colorButtonsHtml = colorOptions.map(opt => {
+                    const optTheme = COLOR_THEMES[opt.key];
+                    const isSelected = m.color === opt.key;
+                    return `
+                        <button type="button" onclick="changeMemberColor('${m.id}', '${opt.key}')"
+                                title="${opt.label} 테마로 변경"
+                                class="w-5 h-5 rounded-full ${optTheme.dot} transition-transform ${isSelected ? 'ring-2 ring-offset-2 ring-slate-700 scale-110' : 'opacity-60 hover:opacity-100 hover:scale-105'}">
+                        </button>
+                    `;
+                }).join('');
+
                 return `
-                    <div class="flex items-center justify-between p-2.5 rounded-xl border border-slate-200 bg-slate-50/60">
-                        <div class="flex items-center gap-2.5">
-                            <span class="w-3.5 h-3.5 rounded-full ${theme.dot}"></span>
-                            <div>
+                    <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border border-slate-200 bg-slate-50/60">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="w-3.5 h-3.5 rounded-full shrink-0 ${theme.dot}"></span>
+                            <div class="truncate">
                                 <span class="text-sm font-bold text-slate-800">${escapeHtml(m.name)}</span>
-                                <span class="ml-1.5 text-[11px] px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-500">${escapeHtml(m.role)}</span>
+                                <span class="ml-1 text-[11px] px-1.5 py-0.5 rounded-full bg-white border border-slate-200 text-slate-500">${escapeHtml(m.role)}</span>
                             </div>
                         </div>
-                        ${canDelete ? `
-                            <button type="button" onclick="deleteMember('${m.id}')" class="text-slate-400 hover:text-rose-600 p-1 rounded-lg" title="구성원 삭제">
-                                <i data-lucide="trash-2" class="w-4 h-4"></i>
-                            </button>
-                        ` : ''}
+                        <div class="flex items-center gap-2.5 shrink-0">
+                            <div class="flex items-center gap-1.5 bg-white px-2 py-1 rounded-full border border-slate-200">
+                                ${colorButtonsHtml}
+                            </div>
+                            ${canDelete ? `
+                                <button type="button" onclick="deleteMember('${m.id}')" class="text-slate-400 hover:text-rose-600 p-1 rounded-lg" title="구성원 삭제">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            ` : ''}
+                        </div>
                     </div>
                 `;
             }).join('');
             lucide.createIcons();
+        }
+
+        function changeMemberColor(memberId, newColor) {
+            const target = window.familyMembers.find(m => m.id === memberId);
+            if (!target || target.color === newColor) return;
+            target.color = newColor;
+            saveAllData();
+            renderMemberListInModal();
+            window.renderAllUI();
+            showToast(`${target.name}님의 색상이 변경되었습니다.`);
         }
 
         function handleAddMember(e) {
@@ -1382,10 +1445,10 @@
         }
 
         function resetToSample() {
-            window.schedules = [...SAMPLE_SCHEDULES];
+            window.schedules = [];
             saveAllData();
             window.renderAllUI();
-            showToast('기본 주간 시간표로 복원되었습니다.');
+            showToast('모든 일정이 초기화되었습니다.');
         }
 
         function bringToFront(el) {
