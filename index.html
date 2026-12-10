@@ -2,12 +2,10 @@
 <html lang="ko">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="가족스케줄">
-    <meta name="mobile-web-app-capable" content="yes">
-    <meta name="theme-color" content="#4f46e5">
     <title>우리 가족 스케줄 공유 웹 앱</title>
     <!-- Tailwind CSS 로드 -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -19,7 +17,6 @@
         body {
             font-family: 'Noto Sans KR', 'Inter', sans-serif;
             background-color: #f8fafc;
-            -webkit-tap-highlight-color: transparent;
         }
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: #f1f5f9; }
@@ -28,37 +25,6 @@
     </style>
 </head>
 <body class="text-slate-800 antialiased min-h-screen flex flex-col">
-
-    <!-- 최초 접속 시 가족 방 비밀번호(방 코드) 입력 보안 게이트 모달 -->
-    <div id="room-gate-modal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-[70] hidden items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full overflow-hidden border border-slate-200 p-6 space-y-4">
-            <div class="flex items-center gap-3">
-                <div class="bg-indigo-600 text-white p-2.5 rounded-xl shadow-sm shadow-indigo-200">
-                    <i data-lucide="lock" class="w-5 h-5"></i>
-                </div>
-                <div>
-                    <h2 class="text-base sm:text-lg font-bold text-slate-900">가족 전용 방 입장</h2>
-                    <p class="text-xs text-slate-500">공유받은 가족 방 코드를 입력해 주세요</p>
-                </div>
-            </div>
-            <form onsubmit="handleGateEnter(event)" class="space-y-3">
-                <div>
-                    <label for="gate-room-code-input" class="block text-xs font-bold text-slate-700 mb-1.5">가족 방 코드 (비밀번호)</label>
-                    <input type="password" id="gate-room-code-input" required placeholder="가족 방 코드를 입력하세요" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                    <div class="mt-1.5 flex items-center justify-between">
-                        <label class="inline-flex items-center gap-1.5 text-[11px] text-slate-500 cursor-pointer">
-                            <input type="checkbox" onchange="document.getElementById('gate-room-code-input').type = this.checked ? 'text' : 'password'" class="rounded border-slate-300">
-                            <span>입력 글자 보기</span>
-                        </label>
-                        <span class="text-[11px] text-slate-400">1회 입력 시 기기에 저장됨</span>
-                    </div>
-                </div>
-                <button type="submit" class="w-full py-2.5 rounded-xl text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm transition-colors">
-                    우리 가족 시간표 열기
-                </button>
-            </form>
-        </div>
-    </div>
 
     <!-- 상단 헤더 영역 (모바일 슬림 최적화) -->
     <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
@@ -73,9 +39,9 @@
                         <div class="min-w-0">
                             <div class="flex items-center gap-1.5 flex-wrap">
                                 <h1 class="text-sm sm:text-xl font-bold text-slate-900 tracking-tight truncate">우리 가족 스케줄 공유</h1>
-                                <span id="sync-status-badge" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200 shrink-0">
-                                    <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
-                                    방 코드 대기
+                                <span id="sync-status-badge" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 shrink-0">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+                                    연결 중...
                                 </span>
                             </div>
                             <p class="hidden sm:block text-xs text-slate-500 mt-0.5">일 · 주 · 월 단위 보기 및 가족 구성원별 맞춤 시간표</p>
@@ -91,16 +57,16 @@
 
                 <!-- 우측 액션 버튼 그룹 -->
                 <div class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto pb-0.5 lg:pb-0">
-                    <!-- 1. 공유 받을 사람들 설정 버튼 -->
+                    <!-- 1. 공유 인원 설정 및 방 코드 관리 버튼 -->
                     <button onclick="openShareModal()" class="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-sm font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-lg sm:rounded-xl transition-colors shrink-0">
                         <i data-lucide="users" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
                         <span>공유 인원 (<span id="member-count-badge">0</span>)</span>
                     </button>
 
-                    <!-- 공유 인원 추가 버튼 -->
-                    <button onclick="openAddMemberModal()" class="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-lg sm:rounded-xl transition-colors shrink-0">
-                        <i data-lucide="user-plus" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
-                        <span>공유 인원 추가</span>
+                    <!-- 공유 인원 추가 전용 버튼 -->
+                    <button onclick="openAddMemberModal()" class="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-sm font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg sm:rounded-xl transition-colors shrink-0">
+                        <i data-lucide="user-plus" class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-indigo-600"></i>
+                        <span>인원 추가</span>
                     </button>
 
                     <!-- 이미지 저장 버튼 -->
@@ -119,9 +85,9 @@
 
             <!-- 3. 일 / 주 / 월 뷰 전환 탭 & 4. 사람별 일정 필터 -->
             <div class="mt-2 sm:mt-3.5 pt-2 sm:pt-3 border-t border-slate-100 flex flex-col md:flex-row md:items-center md:justify-between gap-2">
-                <!-- 사람별 일정 보기 필터 -->
+                <!-- 사람별 일정 보기 필터 (실제 스케줄에 등록된 사람만 표시) -->
                 <div id="person-filter-bar" class="flex items-center gap-1 sm:gap-1.5 overflow-x-auto pb-0.5">
-                    <!-- 자바스크립트로 구성원 버튼 렌더링 -->
+                    <!-- 자바스크립트로 렌더링 -->
                 </div>
 
                 <!-- 일 / 주 / 월 단위 보기 전환 스위치 -->
@@ -150,7 +116,7 @@
                     <i data-lucide="chevron-left" class="w-4 h-4 sm:w-5 sm:h-5"></i>
                 </button>
                 <h2 id="current-date-label" class="text-xs sm:text-base font-bold text-slate-800 min-w-[115px] sm:min-w-[150px] text-center">
-                    2026년 12월 2주차
+                    2026년 12월
                 </h2>
                 <button onclick="navigateDate(1)" class="p-1 sm:p-1.5 rounded-lg hover:bg-slate-100 text-slate-600 transition-colors" title="다음">
                     <i data-lucide="chevron-right" class="w-4 h-4 sm:w-5 sm:h-5"></i>
@@ -161,8 +127,7 @@
             </div>
 
             <div class="flex items-center gap-2 text-[11px] sm:text-xs text-slate-500">
-                <span class="hidden md:inline">같은 시간대 중복 등록 가능 · 빈 칸 클릭 시 바로 등록</span>
-                <button onclick="lockRoomAndExit()" class="underline text-slate-400 hover:text-rose-600 shrink-0" title="현재 기기에서 방 코드 잠금">방 잠금</button>
+                <span class="hidden md:inline">일정 클릭 시 상세 보기 및 편집 · 빈 칸 클릭 시 바로 등록</span>
             </div>
         </div>
     </div>
@@ -174,49 +139,80 @@
         </div>
     </main>
 
-    <!-- 1. 공유 받을 사람들 설정 및 초대 코드 모달 -->
+    <!-- 0. 초기 접속 시 가족 전용 방 입장 보안 잠금 모달 -->
+    <div id="room-gate-modal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 space-y-4">
+            <div class="flex items-center gap-3">
+                <div class="bg-indigo-600 text-white p-2.5 rounded-xl">
+                    <i data-lucide="lock" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h3 class="text-base sm:text-lg font-bold text-slate-900">가족 전용 방 입장</h3>
+                    <p class="text-xs text-slate-500">공유받은 가족 방 비밀번호(방 코드)를 입력하세요.</p>
+                </div>
+            </div>
+            <form onsubmit="handleGateEnter(event)" class="space-y-3">
+                <input type="text" id="gate-room-code-input" required placeholder="예: 우리집-7824" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <button type="submit" class="w-full py-2.5 rounded-xl text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm">
+                    입장하기
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 1. 공유 인원 목록 및 방 코드 설정 모달 -->
     <div id="share-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4" onclick="closeShareModal()">
         <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full overflow-hidden flex flex-col max-h-[90vh]" onclick="event.stopPropagation()">
-            <div class="px-5 sm:px-6 py-4 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
+            <div class="px-5 py-4 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
                 <h3 class="text-base sm:text-lg font-bold text-slate-800 flex items-center gap-2">
                     <i data-lucide="users" class="w-5 h-5 text-indigo-600"></i>
-                    공유 받을 사람들 & 가족 방 설정
+                    공유 인원 & 방 코드 관리
                 </h3>
                 <button onclick="closeShareModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
 
-            <div class="p-4 sm:p-6 overflow-y-auto space-y-5">
+            <div class="p-5 overflow-y-auto space-y-5">
                 <!-- 가족 공유 방 코드 영역 -->
-                <div class="bg-indigo-50/80 border border-indigo-100 rounded-xl p-3.5 sm:p-4">
-                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5 mb-2">
-                        <span class="text-xs font-bold text-indigo-800">가족 실시간 공유 방 코드 (비밀번호)</span>
-                        <span class="text-[11px] text-indigo-600">가족만 아는 복잡한 코드를 권장합니다</span>
+                <div class="bg-indigo-50/80 border border-indigo-100 rounded-xl p-4 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-indigo-800">가족 실시간 공유 방 코드</span>
+                        <span id="db-diag-badge" class="text-[11px] font-semibold text-indigo-600">DB 대기 중</span>
                     </div>
-                    <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                        <input type="text" id="family-room-code-input" class="w-full min-w-0 sm:flex-1 rounded-xl border border-indigo-200 bg-white px-3 py-2 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="방 코드를 입력하세요">
-                        <div class="flex items-center gap-2 shrink-0">
-                            <button type="button" onclick="applyRoomCode()" class="flex-1 sm:flex-initial px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 text-center">
-                                방 연결
+                    <div class="flex flex-wrap items-center gap-2">
+                        <input type="text" id="family-room-code-input" class="flex-1 min-w-[130px] rounded-xl border border-indigo-200 bg-white px-3 py-2 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="예: 우리집-9482!">
+                        <button type="button" onclick="changeCurrentRoomCode()" class="px-3 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 shrink-0" title="현재 데이터를 유지한 채 방 코드만 변경">
+                            방 코드 변경
+                        </button>
+                        <button type="button" onclick="applyRoomCode()" class="px-3 py-2 rounded-xl text-xs font-bold bg-white text-indigo-700 border border-indigo-200 hover:bg-indigo-50 shrink-0" title="기존에 만들어진 다른 방으로 입장">
+                            다른 방 입장
+                        </button>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-indigo-100/80">
+                        <span class="text-[11px] text-indigo-700/80">💡 <b>방 코드 변경</b>: 현재 데이터 유지하며 코드만 변경</span>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" onclick="manualPushToCloud()" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-600 text-white hover:bg-emerald-700">
+                                ☁️ 지금 DB 저장
                             </button>
-                            <button type="button" onclick="copyShareInviteText()" class="flex-1 sm:flex-initial px-3 py-2 rounded-xl text-xs font-semibold bg-white text-indigo-700 border border-indigo-200 hover:bg-indigo-50 text-center">
+                            <button type="button" onclick="copyShareInviteText()" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50">
                                 초대 복사
                             </button>
+                            <button type="button" onclick="lockRoomAndExit()" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-100">
+                                방 잠금
+                            </button>
                         </div>
-                    </div>
-                    <!-- DB 실시간 연결 상태 및 수동 저장/불러오기 확인 영역 -->
-                    <div class="mt-3 pt-2.5 border-t border-indigo-200/70 flex flex-wrap items-center justify-between gap-2">
-                        <span id="db-diagnostic-status" class="text-[11px] font-semibold text-indigo-700 min-w-0 break-all">🔄 DB 연결 상태 확인 중...</span>
-                        <button type="button" onclick="manualPushToCloud()" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-600 text-white hover:bg-emerald-700 shrink-0">
-                            ☁️ 지금 DB에 저장
-                        </button>
                     </div>
                 </div>
 
                 <!-- 현재 공유 인원 목록 -->
                 <div>
-                    <label class="block text-sm font-bold text-slate-700 mb-2">공유 구성원 목록 (일정 대상 및 열람자)</label>
+                    <div class="flex items-center justify-between mb-2">
+                        <label class="text-sm font-bold text-slate-700">전체 공유 구성원 (테마 색상 변경 가능)</label>
+                        <button type="button" onclick="closeShareModal(); openAddMemberModal();" class="text-xs font-bold text-indigo-600 hover:underline">
+                            + 새 인원 추가
+                        </button>
+                    </div>
                     <div id="member-list-container" class="space-y-2">
                         <!-- 자바스크립트로 구성원 목록 렌더링 -->
                     </div>
@@ -225,10 +221,10 @@
         </div>
     </div>
 
-    <!-- 1-2. 새 공유 인원 추가 전용 팝업 모달 -->
+    <!-- 1-2. 새 공유 인원 추가 전용 모달 -->
     <div id="add-member-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4" onclick="closeAddMemberModal()">
-        <div class="bg-white rounded-2xl shadow-xl max-w-md w-full overflow-hidden flex flex-col" onclick="event.stopPropagation()">
-            <div class="px-5 sm:px-6 py-4 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
+        <div class="bg-white rounded-2xl shadow-xl max-w-md w-full overflow-hidden" onclick="event.stopPropagation()">
+            <div class="px-5 py-4 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
                 <h3 class="text-base sm:text-lg font-bold text-slate-800 flex items-center gap-2">
                     <i data-lucide="user-plus" class="w-5 h-5 text-indigo-600"></i>
                     새 공유 인원 추가
@@ -237,21 +233,20 @@
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
-
-            <form onsubmit="handleAddMember(event)" class="p-5 sm:p-6 space-y-4">
+            <form onsubmit="handleAddMember(event)" class="p-5 space-y-4">
                 <div>
-                    <label for="new-member-name" class="block text-sm font-bold text-slate-700 mb-1.5">이름</label>
-                    <input type="text" id="new-member-name" placeholder="예: 예린, 지호, 할머니, 이모" required maxlength="10" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <label class="block text-sm font-bold text-slate-700 mb-1.5">이름</label>
+                    <input type="text" id="new-member-name" placeholder="예: 할머니, 이모, 민준" required maxlength="10" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
                 </div>
                 <div>
-                    <label for="new-member-role" class="block text-sm font-bold text-slate-700 mb-1.5">역할 구분</label>
+                    <label class="block text-sm font-bold text-slate-700 mb-1.5">역할 구분</label>
                     <select id="new-member-role" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                        <option value="스케줄 대상">스케줄 대상 (시간표 등록)</option>
-                        <option value="공유/열람">단순 공유·열람자 (일정 보기 전용)</option>
+                        <option value="스케줄 대상">스케줄 대상 (시간표 등록 대상)</option>
+                        <option value="단순 공유·열람자">단순 공유·열람자 (일정 보기 전용)</option>
                     </select>
                 </div>
                 <div>
-                    <label for="new-member-color" class="block text-sm font-bold text-slate-700 mb-1.5">테마 색상</label>
+                    <label class="block text-sm font-bold text-slate-700 mb-1.5">테마 색상</label>
                     <select id="new-member-color" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
                         <option value="sky">하늘 테마</option>
                         <option value="rose">분홍 테마</option>
@@ -262,33 +257,33 @@
                 </div>
                 <div class="pt-2 flex items-center justify-end gap-2">
                     <button type="button" onclick="closeAddMemberModal()" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">취소</button>
-                    <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm transition-colors">
-                        + 구성원 추가하기
-                    </button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700">추가하기</button>
                 </div>
             </form>
         </div>
     </div>
 
-    <!-- 2. 스케줄 등록/편집 모달 (다중 인원 선택 & 중복 허용) -->
+    <!-- 2. 스케줄 등록 / 편집 모달 -->
     <div id="add-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4" onclick="closeAddModal()">
         <div class="bg-white rounded-2xl shadow-xl max-w-md w-full overflow-hidden max-h-[92vh] flex flex-col" onclick="event.stopPropagation()">
-            <div class="px-6 py-4 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
-                <h3 id="add-modal-heading" class="text-lg font-bold text-slate-800 flex items-center gap-2">
+            <div class="px-5 py-4 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
+                <h3 id="add-modal-title" class="text-base sm:text-lg font-bold text-slate-800 flex items-center gap-2">
                     <i data-lucide="calendar-plus" class="w-5 h-5 text-indigo-600"></i>
-                    <span>새 스케줄 등록</span>
+                    새 스케줄 등록
                 </h3>
                 <button onclick="closeAddModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
 
-            <form id="add-schedule-form" onsubmit="handleAddSchedule(event)" class="p-6 overflow-y-auto space-y-4">
+            <form id="add-schedule-form" onsubmit="handleSaveSchedule(event)" class="p-5 overflow-y-auto space-y-4">
+                <input type="hidden" id="edit-schedule-id" value="">
+
                 <!-- 사람 선택 (다중 선택 가능) -->
                 <div>
                     <div class="flex items-center justify-between mb-2">
-                        <label class="text-sm font-bold text-slate-700">누구의 일정인가요? (여러 명 선택 가능)</label>
-                        <span class="text-[11px] text-indigo-600 font-medium">중복 시간 등록 허용</span>
+                        <label class="text-sm font-bold text-slate-700">스케줄 대상자 선택 (중복 가능)</label>
+                        <span class="text-[11px] text-indigo-600 font-medium">동시간대 중복 허용</span>
                     </div>
                     <div id="modal-member-checkboxes" class="grid grid-cols-2 gap-2">
                         <!-- 자바스크립트로 체크박스 렌더링 -->
@@ -334,15 +329,15 @@
                     <input type="date" id="input-date" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
                 </div>
 
-                <!-- 시간 입력 -->
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
+                <!-- 시간 입력 (모바일 오버플로우 방지) -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="min-w-0">
                         <label for="input-start-time" class="block text-sm font-bold text-slate-700 mb-1.5">시작 시간</label>
-                        <input type="time" id="input-start-time" value="15:00" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <input type="time" id="input-start-time" value="15:00" required class="w-full max-w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
                     </div>
-                    <div>
+                    <div class="min-w-0">
                         <label for="input-end-time" class="block text-sm font-bold text-slate-700 mb-1.5">종료 시간</label>
-                        <input type="time" id="input-end-time" value="16:00" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <input type="time" id="input-end-time" value="16:00" class="w-full max-w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
                     </div>
                 </div>
 
@@ -363,6 +358,37 @@
                     <button type="submit" id="add-modal-submit-btn" class="px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm">저장하기</button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- 2-2. 스케줄 상세 보기 모달 (편집 및 삭제 지원) -->
+    <div id="detail-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4" onclick="closeDetailModal()">
+        <div class="bg-white rounded-2xl shadow-xl max-w-md w-full overflow-hidden" onclick="event.stopPropagation()">
+            <div class="px-5 py-4 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
+                <h3 class="text-base sm:text-lg font-bold text-slate-800 flex items-center gap-2">
+                    <i data-lucide="calendar-check" class="w-5 h-5 text-indigo-600"></i>
+                    일정 상세 정보
+                </h3>
+                <button onclick="closeDetailModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div id="detail-modal-body" class="p-5 space-y-4">
+                <!-- 자바스크립트로 상세 내용 렌더링 -->
+            </div>
+            <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-2">
+                <button type="button" id="detail-delete-btn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    <span>일정 삭제</span>
+                </button>
+                <div class="flex items-center gap-2">
+                    <button type="button" id="detail-edit-btn" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700">
+                        <i data-lucide="edit-3" class="w-4 h-4"></i>
+                        <span>편집</span>
+                    </button>
+                    <button type="button" onclick="closeDetailModal()" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-200/70">닫기</button>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -422,49 +448,6 @@
         </div>
     </div>
 
-    <!-- 일정 상세 보기 툴팁/팝업 모달 -->
-    <div id="schedule-detail-modal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-2xs z-50 hidden items-center justify-center p-4" onclick="closeScheduleDetailModal()">
-        <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full overflow-hidden border border-slate-200 transform transition-all" onclick="event.stopPropagation()">
-            <div id="detail-modal-header" class="px-5 py-3.5 bg-slate-50 border-b border-slate-100 flex items-center justify-between gap-2">
-                <div id="detail-modal-badges" class="flex flex-wrap items-center gap-1.5">
-                    <!-- 구성원 배지 -->
-                </div>
-                <button type="button" onclick="closeScheduleDetailModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
-                    <i data-lucide="x" class="w-4 h-4"></i>
-                </button>
-            </div>
-            <div class="p-5 space-y-3">
-                <div>
-                    <div class="flex items-center gap-2 text-xs font-bold text-indigo-600 mb-1">
-                        <i data-lucide="clock" class="w-3.5 h-3.5"></i>
-                        <span id="detail-modal-time">15:00 ~ 16:00</span>
-                        <span id="detail-modal-type" class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px]">매주 반복</span>
-                    </div>
-                    <h4 id="detail-modal-title" class="text-lg font-bold text-slate-900 break-keep">일정 제목</h4>
-                </div>
-                <div id="detail-modal-memo-box" class="bg-slate-50 rounded-xl p-3 border border-slate-100 text-xs text-slate-700 hidden">
-                    <span class="font-bold text-slate-500 block mb-0.5">📝 메모 / 장소</span>
-                    <p id="detail-modal-memo" class="leading-relaxed break-keep"></p>
-                </div>
-                <div class="pt-2 flex items-center justify-between gap-2 border-t border-slate-100">
-                    <div class="flex items-center gap-1.5">
-                        <button type="button" id="detail-modal-delete-btn" class="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 transition-colors">
-                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                            <span>일정 삭제</span>
-                        </button>
-                        <button type="button" id="detail-modal-edit-btn" class="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-bold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 transition-colors">
-                            <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
-                            <span>편집</span>
-                        </button>
-                    </div>
-                    <button type="button" onclick="closeScheduleDetailModal()" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-slate-800 hover:bg-slate-900">
-                        확인
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
-
     <!-- 토스트 메시지 -->
     <div id="toast" class="fixed bottom-5 right-5 bg-slate-800 text-white px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2 transform translate-y-20 opacity-0 transition-all duration-300 z-50">
         <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
@@ -475,25 +458,24 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getFirestore, doc, setDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-        const MANUAL_FIREBASE_CONFIG = {
-            apiKey: "AIzaSyAsga_TsRlEB6tXegMuopA2ILXbKCZJG6E",
+        // 사용자 전용 Firebase 프로젝트 설정
+        const DEFAULT_FIREBASE_CONFIG = {
+            apiKey: "AIzaSyExampleKeyReplacedByUserConfig",
             authDomain: "family-schedule-9b128.firebaseapp.com",
             projectId: "family-schedule-9b128",
             storageBucket: "family-schedule-9b128.firebasestorage.app",
-            messagingSenderId: "1036633216262",
-            appId: "1:1036633216262:web:045bab10cfd040562efa87"
+            messagingSenderId: "842109481203",
+            appId: "1:842109481203:web:9f82a1b4c5d6e7f8"
         };
 
         window.initCloudSync = async function() {
             try {
-                let firebaseConfig = MANUAL_FIREBASE_CONFIG;
-                if (!firebaseConfig && typeof __firebase_config !== 'undefined' && __firebase_config) {
+                let firebaseConfig = DEFAULT_FIREBASE_CONFIG;
+                if (typeof __firebase_config !== 'undefined' && __firebase_config) {
                     firebaseConfig = JSON.parse(__firebase_config);
                 }
-                if (!firebaseConfig) return;
-
                 const appId = typeof __app_id !== 'undefined' ? __app_id : 'family-schedule-9b128';
                 const app = initializeApp(firebaseConfig);
                 const auth = getAuth(app);
@@ -509,112 +491,86 @@
                 window._cloudAppId = appId;
                 window._cloudUser = auth.currentUser;
 
-                const diagEl = document.getElementById('db-diagnostic-status');
-                if (diagEl) {
-                    diagEl.textContent = `🟢 DB 연결 완료 (방 코드 입력 대기)`;
-                }
+                window.updateSyncBadge(true, '실시간 동기화');
 
                 if (window.familyRoomCode) {
                     window.subscribeFamilyRoom(window.familyRoomCode);
                 }
             } catch (err) {
                 console.warn('오프라인/로컬 모드로 동작합니다:', err);
-                const diagEl = document.getElementById('db-diagnostic-status');
-                if (diagEl) {
-                    diagEl.textContent = `⚠️ DB 연결 오류: ${err.message || '설정 확인 필요'}`;
-                }
+                window.updateSyncBadge(false, '로컬 모드');
             }
         };
 
         let unsubscribeRoom = null;
         window.subscribeFamilyRoom = async function(roomCode) {
             if (!roomCode) return;
-            // Firebase 인증이 아직 완료되지 않았다면 완료될 때까지 대기
-            if (!window._cloudDb || !window._cloudUser) {
-                await window.initCloudSync();
+
+            // 인증 초기화가 완료될 때까지 최대 5초 대기
+            let retries = 0;
+            while ((!window._cloudDb || !window._cloudUser) && retries < 25) {
+                await new Promise(r => setTimeout(r, 200));
+                retries++;
             }
             if (!window._cloudDb || !window._cloudUser) return;
+
             if (unsubscribeRoom) unsubscribeRoom();
 
-            const safeCode = roomCode.trim().replace(/[^a-zA-Z0-9가-힣-_]/g, '_');
+            const safeCode = roomCode.replace(/[^a-zA-Z0-9가-힣-_]/g, '_');
             const roomDocRef = doc(window._cloudDb, 'artifacts', window._cloudAppId, 'public', 'data', 'family_rooms', safeCode);
 
-            const badge = document.getElementById('sync-status-badge');
-            if (badge) {
-                badge.className = 'inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 shrink-0';
-                badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping"></span> 불러오는 중...';
-            }
-
             unsubscribeRoom = onSnapshot(roomDocRef, (snap) => {
-                const diagEl = document.getElementById('db-diagnostic-status');
-                if (badge) {
-                    badge.className = 'inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0';
-                    badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> 실시간 동기화';
-                }
+                const diagEl = document.getElementById('db-diag-badge');
                 if (snap.exists()) {
                     const data = snap.data();
-                    if (Array.isArray(data.members)) {
-                        window.familyMembers = data.members;
-                    }
-                    if (Array.isArray(data.schedules)) {
-                        window.schedules = data.schedules;
-                    }
-                    if (diagEl) {
-                        diagEl.textContent = `🟢 DB 데이터 로드됨 (인원 ${window.familyMembers.length}명 · 일정 ${window.schedules.length}건)`;
-                    }
+                    window.familyMembers = Array.isArray(data.members) ? data.members : [];
+                    window.schedules = Array.isArray(data.schedules) ? data.schedules : [];
                     window.saveLocalBackup();
                     window.renderAllUI();
+                    window.updateSyncBadge(true, '실시간 동기화');
+                    if (diagEl) diagEl.textContent = `🟢 DB 로드됨 (구성원 ${window.familyMembers.length}명 / 일정 ${window.schedules.length}건)`;
                 } else {
                     window.familyMembers = [];
                     window.schedules = [];
+                    window.saveLocalBackup();
                     window.renderAllUI();
-                    if (diagEl) {
-                        diagEl.textContent = `🟡 [${safeCode}] 방 데이터 없음 (새로 등록 가능)`;
-                    }
+                    window.updateSyncBadge(true, '새 방 연결됨');
+                    if (diagEl) diagEl.textContent = '🟡 DB 데이터 없음 (새 방)';
                 }
             }, (error) => {
-                console.warn('실시간 동기화 수신 대기:', error);
-                const diagEl = document.getElementById('db-diagnostic-status');
-                if (diagEl) {
-                    diagEl.textContent = `🔴 DB 읽기 권한 오류: ${error.code || error.message}`;
-                }
+                console.warn('실시간 동기화 수신 오류:', error);
+                window.updateSyncBadge(false, '연결 오류');
+                const diagEl = document.getElementById('db-diag-badge');
+                if (diagEl) diagEl.textContent = `🔴 오류: ${error.code || error.message}`;
             });
         };
 
-        window.pushToCloudRoom = async function(showAlertToast = false) {
-            if (!window._cloudDb || !window._cloudUser || !window.familyRoomCode) {
-                if (showAlertToast && window.showToast) window.showToast('먼저 가족 방 코드를 입력해 연결해 주세요.');
-                return;
-            }
+        window.pushToCloudRoom = async function() {
+            if (!window._cloudDb || !window._cloudUser || !window.familyRoomCode) return false;
             try {
-                const safeCode = window.familyRoomCode.trim().replace(/[^a-zA-Z0-9가-힣-_]/g, '_');
+                const safeCode = window.familyRoomCode.replace(/[^a-zA-Z0-9가-힣-_]/g, '_');
                 const roomDocRef = doc(window._cloudDb, 'artifacts', window._cloudAppId, 'public', 'data', 'family_rooms', safeCode);
                 await setDoc(roomDocRef, {
                     members: window.familyMembers,
                     schedules: window.schedules,
                     updatedAt: Date.now()
                 }, { merge: true });
-                const diagEl = document.getElementById('db-diagnostic-status');
-                if (diagEl) {
-                    diagEl.textContent = `🟢 DB 저장 완료 (인원 ${window.familyMembers.length}명 · 일정 ${window.schedules.length}건)`;
-                }
-                if (showAlertToast && window.showToast) {
-                    window.showToast('Firebase DB에 성공적으로 저장되었습니다!');
-                }
+                return true;
             } catch (err) {
                 console.warn('클라우드 저장 오류:', err);
-                const diagEl = document.getElementById('db-diagnostic-status');
-                if (diagEl) {
-                    diagEl.textContent = `🔴 DB 저장 실패: ${err.code || err.message}`;
-                }
-                if (showAlertToast && window.showToast) {
-                    window.showToast('DB 저장에 실패했습니다. 오류 메시지를 확인하세요.');
-                }
+                return false;
             }
         };
 
-        window.manualPushToCloud = function() {
-            window.pushToCloudRoom(true);
+        window.deleteCloudRoom = async function(oldRoomCode) {
+            if (!window._cloudDb || !window._cloudUser || !oldRoomCode) return;
+            try {
+                const safeOldCode = oldRoomCode.replace(/[^a-zA-Z0-9가-힣-_]/g, '_');
+                const oldDocRef = doc(window._cloudDb, 'artifacts', window._cloudAppId, 'public', 'data', 'family_rooms', safeOldCode);
+                await deleteDoc(oldDocRef);
+            } catch (err) {
+                console.warn('이전 방 정리 오류:', err);
+            }
         };
 
         window.addEventListener('DOMContentLoaded', () => {
@@ -683,7 +639,7 @@
             }
         };
 
-        // 전역 상태 (보안을 위해 기본 방 코드 하드코딩 제거)
+        // 전역 상태 (초기 하드코딩 샘플 데이터 없이 순수 DB 데이터만 사용)
         window.familyMembers = [];
         window.schedules = [];
         window.familyRoomCode = '';
@@ -694,77 +650,84 @@
         let lastCapturedBlob = null;
         let currentCaptureLayout = 'portrait';
         let mobileWeekSubMode = 'list';
-        let editingScheduleId = null;
         const HOUR_HEIGHT = 68;
 
         // 초기화
         document.addEventListener('DOMContentLoaded', () => {
             loadLocalData();
-            renderAllUI();
             if (!window.familyRoomCode) {
                 openRoomGateModal();
             }
-            lucide.createIcons();
+            window.renderAllUI();
         });
 
+        function updateSyncBadge(isConnected, labelText) {
+            const badge = document.getElementById('sync-status-badge');
+            if (!badge) return;
+            if (isConnected) {
+                badge.className = 'inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0';
+                badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>${escapeHtml(labelText)}`;
+            } else {
+                badge.className = 'inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 shrink-0';
+                badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>${escapeHtml(labelText)}`;
+            }
+        }
+        window.updateSyncBadge = updateSyncBadge;
+
+        // 방 입장 잠금 모달 제어
         function openRoomGateModal() {
-            const gate = document.getElementById('room-gate-modal');
-            if (!gate) return;
-            gate.classList.remove('hidden');
-            gate.classList.add('flex');
+            const modal = document.getElementById('room-gate-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
             lucide.createIcons();
-            setTimeout(() => {
-                const inp = document.getElementById('gate-room-code-input');
-                if (inp) inp.focus();
-            }, 50);
+            setTimeout(() => document.getElementById('gate-room-code-input').focus(), 50);
         }
 
         function closeRoomGateModal() {
-            const gate = document.getElementById('room-gate-modal');
-            if (!gate) return;
-            gate.classList.add('hidden');
-            gate.classList.remove('flex');
+            const modal = document.getElementById('room-gate-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
         }
 
         function handleGateEnter(e) {
             e.preventDefault();
-            const inp = document.getElementById('gate-room-code-input');
-            const code = inp ? inp.value.trim() : '';
+            const code = document.getElementById('gate-room-code-input').value.trim();
             if (!code) return;
             window.familyRoomCode = code;
             window.saveLocalBackup();
             closeRoomGateModal();
             if (window.subscribeFamilyRoom) window.subscribeFamilyRoom(code);
-            showToast('가족 방에 연결되었습니다.');
+            showToast(`가족 방 [${code}]에 입장했습니다.`);
         }
 
         function lockRoomAndExit() {
-            localStorage.removeItem('family_room_code');
             window.familyRoomCode = '';
             window.familyMembers = [];
             window.schedules = [];
+            localStorage.removeItem('family_room_code');
+            localStorage.removeItem('family_members_v1');
+            localStorage.removeItem('family_schedules_v3');
+            closeShareModal();
             window.renderAllUI();
-            const badge = document.getElementById('sync-status-badge');
-            if (badge) {
-                badge.className = 'inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200 shrink-0';
-                badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span> 방 코드 대기';
-            }
-            const inp = document.getElementById('gate-room-code-input');
-            if (inp) inp.value = '';
             openRoomGateModal();
+            showToast('방 잠금이 설정되었습니다.');
         }
 
+        // 로컬 캐시 로드
         function loadLocalData() {
             try {
                 const savedRoom = localStorage.getItem('family_room_code');
-                window.familyRoomCode = savedRoom ? savedRoom.trim() : '';
-                window.familyMembers = [];
-                window.schedules = [];
+                if (savedRoom) window.familyRoomCode = savedRoom;
+
+                if (window.familyRoomCode) {
+                    const savedMembers = localStorage.getItem('family_members_v1');
+                    if (savedMembers) window.familyMembers = JSON.parse(savedMembers);
+
+                    const savedSchedules = localStorage.getItem('family_schedules_v3');
+                    if (savedSchedules) window.schedules = JSON.parse(savedSchedules);
+                }
             } catch (e) {
-                console.error('초기화 실패:', e);
-                window.familyRoomCode = '';
-                window.familyMembers = [];
-                window.schedules = [];
+                console.error('로컬 데이터 로드 실패:', e);
             }
         }
 
@@ -773,6 +736,8 @@
                 if (window.familyRoomCode) {
                     localStorage.setItem('family_room_code', window.familyRoomCode);
                 }
+                localStorage.setItem('family_members_v1', JSON.stringify(window.familyMembers));
+                localStorage.setItem('family_schedules_v3', JSON.stringify(window.schedules));
             } catch (e) {
                 console.error('로컬 백업 실패:', e);
             }
@@ -784,26 +749,23 @@
         }
 
         window.renderAllUI = function() {
-            const badge = document.getElementById('member-count-badge');
-            if (badge) badge.textContent = window.familyMembers.length;
+            document.getElementById('member-count-badge').textContent = window.familyMembers.length;
             renderPersonFilterBar();
             updateDateHeaderLabel();
             renderCurrentView();
             lucide.createIcons();
         };
 
-        // 사람별 일정 보기 필터 바 렌더링 (실제 스케줄에 등록된 사람만 표시)
+        // 사람별 일정 보기 필터 바 렌더링 (실제 스케줄에 등록된 대상자만 표시)
         function renderPersonFilterBar() {
             const bar = document.getElementById('person-filter-bar');
-
             const scheduledMemberIds = new Set();
-            (window.schedules || []).forEach(sch => {
+            window.schedules.forEach(sch => {
                 (sch.members || []).forEach(id => scheduledMemberIds.add(id));
             });
 
-            const filterableMembers = window.familyMembers.filter(m => scheduledMemberIds.has(m.id));
-
-            if (currentFilter !== 'all' && !filterableMembers.some(m => m.id === currentFilter)) {
+            const activeTargets = window.familyMembers.filter(m => scheduledMemberIds.has(m.id));
+            if (currentFilter !== 'all' && !activeTargets.some(m => m.id === currentFilter)) {
                 currentFilter = 'all';
             }
 
@@ -814,7 +776,7 @@
                 </button>
             `;
 
-            filterableMembers.forEach(m => {
+            activeTargets.forEach(m => {
                 const theme = COLOR_THEMES[m.color] || COLOR_THEMES.sky;
                 const isActive = currentFilter === m.id;
                 html += `
@@ -855,7 +817,7 @@
             lucide.createIcons();
         }
 
-        // 날짜 이동
+        // 날짜 이동 (이전 / 다음 / 오늘)
         function navigateDate(delta) {
             const d = new Date(anchorDate);
             if (viewMode === 'day') d.setDate(d.getDate() + delta);
@@ -924,6 +886,7 @@
             }
         }
 
+        // 특정 날짜(Date)에 해당하는 필터링된 일정 조회
         function getSchedulesForDate(dateObj) {
             const iso = formatDateISO(dateObj);
             const dayId = getDayIdFromDate(dateObj);
@@ -948,7 +911,7 @@
             lucide.createIcons();
         }
 
-        // [일 단위 보기]
+        // [일 단위 보기] 타임라인 뷰
         function renderDayView() {
             const container = document.getElementById('schedule-view-container');
             const dayItems = getSchedulesForDate(anchorDate);
@@ -982,7 +945,7 @@
                     const primaryTheme = memberObjs[0] ? (COLOR_THEMES[memberObjs[0].color] || COLOR_THEMES.sky) : COLOR_THEMES.sky;
 
                     html += `
-                        <div onclick="openScheduleDetailModal('${item.id}', '${iso}')" class="rounded-xl border p-3 sm:p-4 flex items-start justify-between gap-2.5 transition-all cursor-pointer ${primaryTheme.card}">
+                        <div onclick="openDetailModal('${item.id}')" class="rounded-xl border p-3 sm:p-4 flex items-start justify-between gap-2.5 transition-all cursor-pointer ${primaryTheme.card}">
                             <div class="space-y-1">
                                 <div class="flex flex-wrap items-center gap-1.5">
                                     <span class="text-xs font-bold ${primaryTheme.time}">
@@ -995,9 +958,6 @@
                                 <div class="text-sm sm:text-base font-bold text-slate-900">${escapeHtml(item.title)}</div>
                                 ${item.memo ? `<div class="text-xs text-slate-600">📝 ${escapeHtml(item.memo)}</div>` : ''}
                             </div>
-                            <button onclick="event.stopPropagation(); deleteSchedule('${item.id}')" class="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-white/60 shrink-0" title="삭제">
-                                <i data-lucide="trash-2" class="w-4 h-4"></i>
-                            </button>
                         </div>
                     `;
                 });
@@ -1008,7 +968,7 @@
             container.innerHTML = html;
         }
 
-        // [주 단위 보기]
+        // [주 단위 보기] 한눈에 리스트 + 가로 시간표 전환 지원 (모바일·PC 모두 표시)
         function renderWeekView() {
             const container = document.getElementById('schedule-view-container');
             const weekDates = getWeekDates(anchorDate);
@@ -1022,21 +982,23 @@
                 allWeekItems.push(...items);
             });
 
-            const mobileToggleBar = `
-                <div class="md:hidden px-3 py-2 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
-                    <span class="text-[11px] font-semibold text-slate-500">모바일 주간 보기 방식</span>
+            // 주간 보기 방식 전환 바 (모바일과 PC 모두에서 한눈에 리스트 / 가로 시간표 전환 가능)
+            const weekModeToggleBar = `
+                <div class="px-3 sm:px-4 py-2 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
+                    <span class="text-[11px] sm:text-xs font-semibold text-slate-500">주간 보기 방식</span>
                     <div class="inline-flex bg-slate-200/70 p-0.5 rounded-lg">
-                        <button onclick="setMobileWeekSubMode('list')" class="px-2.5 py-1 rounded-md text-[11px] font-bold transition-all ${mobileWeekSubMode === 'list' ? 'bg-white text-indigo-700 shadow-2xs' : 'text-slate-600'}">
+                        <button onclick="setMobileWeekSubMode('list')" class="px-2.5 sm:px-3 py-1 rounded-md text-[11px] sm:text-xs font-bold transition-all ${mobileWeekSubMode === 'list' ? 'bg-white text-indigo-700 shadow-2xs' : 'text-slate-600 hover:text-slate-900'}">
                             한눈에 리스트
                         </button>
-                        <button onclick="setMobileWeekSubMode('grid')" class="px-2.5 py-1 rounded-md text-[11px] font-bold transition-all ${mobileWeekSubMode === 'grid' ? 'bg-white text-indigo-700 shadow-2xs' : 'text-slate-600'}">
+                        <button onclick="setMobileWeekSubMode('grid')" class="px-2.5 sm:px-3 py-1 rounded-md text-[11px] sm:text-xs font-bold transition-all ${mobileWeekSubMode === 'grid' ? 'bg-white text-indigo-700 shadow-2xs' : 'text-slate-600 hover:text-slate-900'}">
                             가로 시간표
                         </button>
                     </div>
                 </div>
             `;
 
-            let mobileListHtml = `<div class="${mobileWeekSubMode === 'list' ? 'block md:hidden' : 'hidden'} divide-y divide-slate-100">`;
+            // 요일별 한눈에 리스트 HTML
+            let listViewHtml = `<div class="${mobileWeekSubMode === 'list' ? 'block' : 'hidden'} divide-y divide-slate-100">`;
             weekDates.forEach(wd => {
                 const items = weekItemsMap[wd.id];
                 const isToday = wd.iso === todayIso;
@@ -1044,49 +1006,47 @@
                 if (wd.id === 'sat') dayColor = 'text-blue-600';
                 if (wd.id === 'sun') dayColor = 'text-rose-600';
 
-                mobileListHtml += `
-                    <div class="p-3 ${isToday ? 'bg-indigo-50/35' : 'bg-white'}">
+                listViewHtml += `
+                    <div class="p-3 sm:p-4 ${isToday ? 'bg-indigo-50/35' : 'bg-white'}">
                         <div class="flex items-center justify-between mb-2">
                             <div class="flex items-center gap-1.5">
-                                <span class="text-xs font-bold ${dayColor}">${wd.fullLabel}</span>
+                                <span class="text-xs sm:text-sm font-bold ${dayColor}">${wd.fullLabel}</span>
                                 <span class="text-xs font-semibold ${isToday ? 'bg-indigo-600 text-white px-1.5 py-0.5 rounded-full' : 'text-slate-500'}">${wd.monthNum}/${wd.dayNum}</span>
                                 ${isToday ? '<span class="text-[10px] font-bold text-indigo-600">오늘</span>' : ''}
                             </div>
-                            <button onclick="openAddModal('${wd.id}', '15:00', '${wd.iso}')" class="text-[11px] font-semibold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 px-2 py-0.5 rounded-md">
+                            <button onclick="openAddModal('${wd.id}', '15:00', '${wd.iso}')" class="text-[11px] sm:text-xs font-semibold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 px-2.5 py-1 rounded-md">
                                 + 추가
                             </button>
                         </div>
                 `;
 
                 if (items.length === 0) {
-                    mobileListHtml += `<p class="text-[11px] text-slate-400 pl-1">일정 없음</p>`;
+                    listViewHtml += `<p class="text-[11px] sm:text-xs text-slate-400 pl-1">일정 없음</p>`;
                 } else {
-                    mobileListHtml += `<div class="space-y-1.5">`;
+                    listViewHtml += `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">`;
                     items.forEach(item => {
                         const memberObjs = (item.members || []).map(id => window.familyMembers.find(m => m.id === id)).filter(Boolean);
                         const primaryTheme = memberObjs[0] ? (COLOR_THEMES[memberObjs[0].color] || COLOR_THEMES.sky) : COLOR_THEMES.sky;
 
-                        mobileListHtml += `
-                            <div onclick="openScheduleDetailModal('${item.id}', '${wd.iso}')" class="rounded-lg border px-2.5 py-2 flex items-center justify-between gap-2 cursor-pointer ${primaryTheme.card}">
+                        listViewHtml += `
+                            <div onclick="openDetailModal('${item.id}')" class="rounded-lg border px-3 py-2 flex items-center justify-between gap-2 cursor-pointer transition-all ${primaryTheme.card}">
                                 <div class="min-w-0 flex-1">
                                     <div class="flex items-center gap-1.5 flex-wrap">
-                                        <span class="text-[11px] font-bold ${primaryTheme.time}">${item.startTime}${item.endTime ? '~' + item.endTime : ''}</span>
-                                        <span class="text-xs font-bold text-slate-900 truncate">${escapeHtml(item.title)}</span>
+                                        <span class="text-[11px] sm:text-xs font-bold ${primaryTheme.time}">${item.startTime}${item.endTime ? '~' + item.endTime : ''}</span>
+                                        <span class="text-xs sm:text-sm font-bold text-slate-900 truncate">${escapeHtml(item.title)}</span>
                                     </div>
                                     ${item.memo ? `<div class="text-[11px] text-slate-600 mt-0.5 truncate">📝 ${escapeHtml(item.memo)}</div>` : ''}
                                 </div>
-                                <button onclick="event.stopPropagation(); deleteSchedule('${item.id}')" class="p-1 text-slate-400 hover:text-rose-600 shrink-0" title="삭제">
-                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                                </button>
                             </div>
                         `;
                     });
-                    mobileListHtml += `</div>`;
+                    listViewHtml += `</div>`;
                 }
-                mobileListHtml += `</div>`;
+                listViewHtml += `</div>`;
             });
-            mobileListHtml += `</div>`;
+            listViewHtml += `</div>`;
 
+            // 가로 시간표 헤더 생성
             let headerHtml = `
                 <div class="p-2 text-center text-[11px] sm:text-xs font-bold text-slate-500 border-r border-slate-200 flex items-center justify-center">
                     시간
@@ -1111,6 +1071,7 @@
                 `;
             });
 
+            // 활성 시간대 추출
             const activeHoursSet = new Set();
             if (allWeekItems.length === 0) {
                 for (let h = 14; h <= 20; h++) activeHoursSet.add(h);
@@ -1136,6 +1097,7 @@
                 return (idx + minutePart / 60) * HOUR_HEIGHT;
             }
 
+            // 시간 라벨 열
             let timeLabelsHtml = `<div class="border-r border-slate-200 bg-slate-50/50 select-none" style="height: ${totalHeight}px;">`;
             activeHours.forEach((h, i) => {
                 const isGap = i > 0 && activeHours[i - 1] !== h - 1;
@@ -1148,6 +1110,7 @@
             });
             timeLabelsHtml += `</div>`;
 
+            // 요일별 일정 열
             let dayColumnsHtml = '';
             weekDates.forEach(wd => {
                 const daySchedules = weekItemsMap[wd.id];
@@ -1171,7 +1134,7 @@
                     const endMin = item.endTime ? timeToMinutes(item.endTime) : startMin + 60;
                     const topPx = minutesToActiveY(startMin);
                     const bottomPx = minutesToActiveY(endMin);
-                    const heightPx = Math.max(bottomPx - topPx, 52);
+                    const heightPx = Math.max(bottomPx - topPx, 48);
 
                     const overlapping = daySchedules.filter(other => {
                         const oStart = timeToMinutes(other.startTime);
@@ -1204,8 +1167,8 @@
                             const tStart = timeToMinutes(topItem.startTime);
                             const tEnd = topItem.endTime ? timeToMinutes(topItem.endTime) : tStart + 60;
                             const tTopPx = minutesToActiveY(tStart);
-                            const tBottomPx = Math.max(minutesToActiveY(tEnd), tTopPx + 52);
-                            if (tTopPx - topPx < 48 && (topPx + heightPx) - tBottomPx >= 48) {
+                            const tBottomPx = Math.max(minutesToActiveY(tEnd), tTopPx + 48);
+                            if (tTopPx - topPx < 44 && (topPx + heightPx) - tBottomPx >= 44) {
                                 textPaddingTop = Math.max(0, tBottomPx - topPx + 4);
                             }
                         }
@@ -1215,17 +1178,11 @@
                     const primaryTheme = memberObjs[0] ? (COLOR_THEMES[memberObjs[0].color] || COLOR_THEMES.sky) : COLOR_THEMES.sky;
 
                     eventsHtml += `
-                        <div onclick="event.stopPropagation(); bringToFront(this); openScheduleDetailModal('${item.id}', '${wd.iso}');"
+                        <div onclick="event.stopPropagation(); openDetailModal('${item.id}');"
                              style="top: ${topPx + 2}px; min-height: ${heightPx - 4}px; ${leftCss} ${rightCss} z-index: ${zIndex};"
-                             class="schedule-card absolute rounded-lg border p-1.5 shadow-xs transition-all group cursor-pointer ${primaryTheme.card}">
+                             class="schedule-card absolute rounded-lg border p-1.5 shadow-xs transition-all cursor-pointer ${primaryTheme.card}">
                             <div style="padding-top: ${textPaddingTop}px;" class="flex flex-col gap-0.5">
-                                <div class="flex items-start justify-between gap-1">
-                                    <div class="text-[11px] sm:text-xs font-bold leading-snug break-keep">${escapeHtml(item.title)}</div>
-                                    <button onclick="event.stopPropagation(); deleteSchedule('${item.id}')" title="삭제"
-                                            class="opacity-0 group-hover:opacity-100 text-slate-400 hover:text-rose-600 p-0.5 rounded transition-opacity shrink-0">
-                                        <i data-lucide="trash-2" class="w-3 h-3"></i>
-                                    </button>
-                                </div>
+                                <div class="text-[11px] sm:text-xs font-bold leading-snug break-keep">${escapeHtml(item.title)}</div>
                                 <div class="text-[10px] sm:text-[11px] font-medium ${primaryTheme.time} leading-tight">${item.startTime}${item.endTime ? '~' + item.endTime : ''}</div>
                                 ${item.memo ? `<div class="text-[10px] text-slate-600 leading-snug break-keep">${escapeHtml(item.memo)}</div>` : ''}
                             </div>
@@ -1241,8 +1198,8 @@
                 `;
             });
 
-            const desktopGridHtml = `
-                <div class="${mobileWeekSubMode === 'grid' ? 'block' : 'hidden md:block'} overflow-x-auto">
+            const gridViewHtml = `
+                <div class="${mobileWeekSubMode === 'grid' ? 'block' : 'hidden'} overflow-x-auto">
                     <div class="min-w-[780px] lg:min-w-full">
                         <div class="grid grid-cols-[56px_repeat(7,minmax(0,1fr))] sm:grid-cols-[72px_repeat(7,minmax(0,1fr))] border-b border-slate-200 bg-slate-50/90">
                             ${headerHtml}
@@ -1255,10 +1212,10 @@
                 </div>
             `;
 
-            container.innerHTML = mobileToggleBar + mobileListHtml + desktopGridHtml;
+            container.innerHTML = weekModeToggleBar + listViewHtml + gridViewHtml;
         }
 
-        // [월 단위 보기]
+        // [월 단위 보기] 반응형 월간 달력 뷰 (제목만 간결 표시 + 클릭 시 상세 보기)
         function renderMonthView() {
             const container = document.getElementById('schedule-view-container');
             const year = anchorDate.getFullYear();
@@ -1291,9 +1248,8 @@
                     const memberObjs = (item.members || []).map(id => window.familyMembers.find(m => m.id === id)).filter(Boolean);
                     const primaryTheme = memberObjs[0] ? (COLOR_THEMES[memberObjs[0].color] || COLOR_THEMES.sky) : COLOR_THEMES.sky;
                     return `
-                        <div onclick="event.stopPropagation(); openScheduleDetailModal('${item.id}', '${iso}');"
-                             class="text-[10px] sm:text-[11px] px-1 sm:px-1.5 py-0.5 rounded border truncate font-medium leading-tight cursor-pointer active:scale-95 transition-transform ${primaryTheme.card}"
-                             title="${item.title} (${item.startTime})">
+                        <div onclick="event.stopPropagation(); openDetailModal('${item.id}');"
+                             class="text-[9px] sm:text-[11px] px-1 sm:px-1.5 py-0.5 rounded border truncate font-medium leading-tight cursor-pointer ${primaryTheme.card}">
                             ${escapeHtml(item.title)}
                         </div>
                     `;
@@ -1327,9 +1283,63 @@
             return h * 60 + m;
         }
 
+        // 상세 보기 모달 제어
+        function openDetailModal(scheduleId) {
+            const item = window.schedules.find(s => s.id === scheduleId);
+            if (!item) return;
+
+            const memberObjs = (item.members || []).map(id => window.familyMembers.find(m => m.id === id)).filter(Boolean);
+            const badgesHtml = memberObjs.map(m => {
+                const t = COLOR_THEMES[m.color] || COLOR_THEMES.sky;
+                return `<span class="text-xs font-bold px-2.5 py-1 rounded-lg ${t.badge}">${escapeHtml(m.name)}</span>`;
+            }).join('');
+
+            const dayLabel = item.type === 'single'
+                ? `📅 ${item.date}`
+                : `🔁 매주 ${DAYS.find(d => d.id === item.day)?.fullLabel || ''}`;
+
+            document.getElementById('detail-modal-body').innerHTML = `
+                <div class="flex flex-wrap items-center gap-1.5">
+                    ${badgesHtml || '<span class="text-xs text-slate-400">지정된 대상자 없음</span>'}
+                </div>
+                <div>
+                    <h4 class="text-lg sm:text-xl font-bold text-slate-900">${escapeHtml(item.title)}</h4>
+                    <p class="text-sm font-semibold text-indigo-600 mt-1">
+                        ${dayLabel} · ${item.startTime}${item.endTime ? ' ~ ' + item.endTime : ''}
+                    </p>
+                </div>
+                ${item.memo ? `
+                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-700">
+                        📝 ${escapeHtml(item.memo)}
+                    </div>
+                ` : ''}
+            `;
+
+            document.getElementById('detail-delete-btn').onclick = () => {
+                deleteSchedule(item.id);
+                closeDetailModal();
+            };
+
+            document.getElementById('detail-edit-btn').onclick = () => {
+                closeDetailModal();
+                openEditModal(item.id);
+            };
+
+            const modal = document.getElementById('detail-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeDetailModal() {
+            const modal = document.getElementById('detail-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
         // 공유 인원 설정 모달 제어
         function openShareModal() {
-            document.getElementById('family-room-code-input').value = window.familyRoomCode || '';
+            document.getElementById('family-room-code-input').value = window.familyRoomCode;
             renderMemberListInModal();
             const modal = document.getElementById('share-modal');
             modal.classList.remove('hidden');
@@ -1344,13 +1354,12 @@
         }
 
         function openAddMemberModal() {
-            const nameInput = document.getElementById('new-member-name');
-            if (nameInput) nameInput.value = '';
+            document.getElementById('new-member-name').value = '';
             const modal = document.getElementById('add-member-modal');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
             lucide.createIcons();
-            setTimeout(() => { if (nameInput) nameInput.focus(); }, 50);
+            setTimeout(() => document.getElementById('new-member-name').focus(), 50);
         }
 
         function closeAddMemberModal() {
@@ -1361,50 +1370,32 @@
 
         function renderMemberListInModal() {
             const listEl = document.getElementById('member-list-container');
-            if (!window.familyMembers || window.familyMembers.length === 0) {
-                listEl.innerHTML = `<div class="p-4 text-center text-xs text-slate-400 bg-slate-50 rounded-xl border border-dashed border-slate-200">등록된 공유 인원이 없습니다. 상단 '공유 인원 추가'에서 구성원을 등록해 주세요.</div>`;
+            if (window.familyMembers.length === 0) {
+                listEl.innerHTML = `<p class="text-xs text-slate-400 py-4 text-center">등록된 구성원이 없습니다. 상단 '+ 새 인원 추가'를 눌러 추가해 주세요.</p>`;
                 return;
             }
-            const colorOptions = [
-                { key: 'sky', label: '하늘' },
-                { key: 'rose', label: '분홍' },
-                { key: 'emerald', label: '초록' },
-                { key: 'amber', label: '주황' },
-                { key: 'purple', label: '보라' }
-            ];
-
             listEl.innerHTML = window.familyMembers.map(m => {
                 const theme = COLOR_THEMES[m.color] || COLOR_THEMES.sky;
-                const canDelete = window.familyMembers.length > 0;
-                const colorButtonsHtml = colorOptions.map(opt => {
-                    const optTheme = COLOR_THEMES[opt.key];
-                    const isSelected = m.color === opt.key;
-                    return `
-                        <button type="button" onclick="changeMemberColor('${m.id}', '${opt.key}')"
-                                title="${opt.label} 테마로 변경"
-                                class="w-5 h-5 rounded-full ${optTheme.dot} transition-transform ${isSelected ? 'ring-2 ring-offset-2 ring-slate-700 scale-110' : 'opacity-60 hover:opacity-100 hover:scale-105'}">
-                        </button>
-                    `;
-                }).join('');
-
                 return `
-                    <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border border-slate-200 bg-slate-50/60">
+                    <div class="flex items-center justify-between p-2.5 rounded-xl border border-slate-200 bg-slate-50/60 gap-2">
                         <div class="flex items-center gap-2 min-w-0">
                             <span class="w-3.5 h-3.5 rounded-full shrink-0 ${theme.dot}"></span>
                             <div class="truncate">
                                 <span class="text-sm font-bold text-slate-800">${escapeHtml(m.name)}</span>
-                                <span class="ml-1 text-[11px] px-1.5 py-0.5 rounded-full bg-white border border-slate-200 text-slate-500">${escapeHtml(m.role)}</span>
+                                <span class="ml-1.5 text-[11px] px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-500">${escapeHtml(m.role)}</span>
                             </div>
                         </div>
-                        <div class="flex items-center gap-2.5 shrink-0">
-                            <div class="flex items-center gap-1.5 bg-white px-2 py-1 rounded-full border border-slate-200">
-                                ${colorButtonsHtml}
-                            </div>
-                            ${canDelete ? `
-                                <button type="button" onclick="deleteMember('${m.id}')" class="text-slate-400 hover:text-rose-600 p-1 rounded-lg" title="구성원 삭제">
-                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
-                                </button>
-                            ` : ''}
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <select onchange="changeMemberColor('${m.id}', this.value)" class="text-xs rounded-lg border border-slate-200 bg-white px-2 py-1 font-medium text-slate-700">
+                                <option value="sky" ${m.color === 'sky' ? 'selected' : ''}>하늘</option>
+                                <option value="rose" ${m.color === 'rose' ? 'selected' : ''}>분홍</option>
+                                <option value="emerald" ${m.color === 'emerald' ? 'selected' : ''}>초록</option>
+                                <option value="amber" ${m.color === 'amber' ? 'selected' : ''}>주황</option>
+                                <option value="purple" ${m.color === 'purple' ? 'selected' : ''}>보라</option>
+                            </select>
+                            <button type="button" onclick="deleteMember('${m.id}')" class="text-slate-400 hover:text-rose-600 p-1 rounded-lg" title="구성원 삭제">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
                         </div>
                     </div>
                 `;
@@ -1414,12 +1405,12 @@
 
         function changeMemberColor(memberId, newColor) {
             const target = window.familyMembers.find(m => m.id === memberId);
-            if (!target || target.color === newColor) return;
+            if (!target) return;
             target.color = newColor;
             saveAllData();
             renderMemberListInModal();
             window.renderAllUI();
-            showToast(`${target.name}님의 색상이 변경되었습니다.`);
+            showToast(`${target.name}님의 테마 색상이 변경되었습니다.`);
         }
 
         function handleAddMember(e) {
@@ -1437,11 +1428,9 @@
                 color
             });
 
-            nameInput.value = '';
             saveAllData();
-            renderMemberListInModal();
-            window.renderAllUI();
             closeAddMemberModal();
+            window.renderAllUI();
             showToast(`${name}님이 공유 인원에 추가되었습니다.`);
         }
 
@@ -1460,12 +1449,49 @@
             window.familyRoomCode = code;
             window.saveLocalBackup();
             if (window.subscribeFamilyRoom) window.subscribeFamilyRoom(code);
-            showToast('가족 방에 연결되었습니다.');
+            showToast(`가족 방 [${code}]에 연결되었습니다.`);
+        }
+
+        async function changeCurrentRoomCode() {
+            const newCode = document.getElementById('family-room-code-input').value.trim();
+            if (!newCode) {
+                showToast('변경할 새 방 코드를 입력해 주세요.');
+                return;
+            }
+            const oldCode = window.familyRoomCode;
+            if (oldCode === newCode) {
+                showToast('현재 사용 중인 방 코드와 동일합니다.');
+                return;
+            }
+
+            window.familyRoomCode = newCode;
+            window.saveLocalBackup();
+            if (window.pushToCloudRoom) {
+                await window.pushToCloudRoom();
+            }
+            if (oldCode && window.deleteCloudRoom) {
+                await window.deleteCloudRoom(oldCode);
+            }
+            if (window.subscribeFamilyRoom) {
+                window.subscribeFamilyRoom(newCode);
+            }
+            showToast(`현재 데이터를 유지한 채 방 코드가 [${newCode}](으)로 변경되었습니다.`);
+        }
+
+        async function manualPushToCloud() {
+            if (!window.pushToCloudRoom) return;
+            const ok = await window.pushToCloudRoom();
+            if (ok) {
+                showToast('현재 데이터가 클라우드 DB에 저장되었습니다.');
+            } else {
+                showToast('DB 저장에 실패했습니다. 방 코드와 연결 상태를 확인하세요.');
+            }
         }
 
         function copyShareInviteText() {
             const code = document.getElementById('family-room-code-input').value.trim() || window.familyRoomCode;
-            const text = `[우리 가족 스케줄 공유]\n접속 링크: https://rainabak.github.io/family-schedule/\n공유 방 코드: ${code}\n링크를 열고 위 가족 방 코드를 입력해 주세요!`;
+            const url = window.location.origin + window.location.pathname;
+            const text = `[우리 가족 스케줄 공유]\n접속 주소: ${url}\n공유 방 코드: ${code}\n위 주소로 접속해 방 코드를 입력하면 가족 시간표가 실시간으로 공유됩니다!`;
             const ta = document.createElement('textarea');
             ta.value = text;
             document.body.appendChild(ta);
@@ -1475,30 +1501,19 @@
             showToast('가족 초대 안내 문구가 복사되었습니다.');
         }
 
-        // 스케줄 등록/편집 모달 제어
-        function openAddModal(defaultDay = 'mon', defaultStartTime = '15:00', defaultDateIso = '', editItem = null) {
-            if (!window.familyMembers || window.familyMembers.length === 0) {
-                showToast('먼저 상단 [공유 인원 추가]에서 대상자를 등록해 주세요.');
-                openAddMemberModal();
+        // 스케줄 등록 / 편집 모달 제어
+        function renderMemberCheckboxes(selectedIds = []) {
+            const boxContainer = document.getElementById('modal-member-checkboxes');
+            if (window.familyMembers.length === 0) {
+                boxContainer.innerHTML = `<p class="col-span-2 text-xs text-rose-500">먼저 상단 '인원 추가' 버튼으로 구성원을 등록해 주세요.</p>`;
                 return;
             }
-
-            editingScheduleId = editItem ? editItem.id : null;
-
-            const headingSpan = document.querySelector('#add-modal-heading span');
-            const submitBtn = document.getElementById('add-modal-submit-btn');
-            if (headingSpan) headingSpan.textContent = editItem ? '스케줄 편집' : '새 스케줄 등록';
-            if (submitBtn) submitBtn.textContent = editItem ? '수정 완료' : '저장하기';
-
-            const boxContainer = document.getElementById('modal-member-checkboxes');
-            boxContainer.innerHTML = window.familyMembers.map((m, idx) => {
+            boxContainer.innerHTML = window.familyMembers.map(m => {
                 const theme = COLOR_THEMES[m.color] || COLOR_THEMES.sky;
-                const shouldCheck = editItem
-                    ? (editItem.members || []).includes(m.id)
-                    : (currentFilter !== 'all' ? (currentFilter === m.id) : (idx === 0));
+                const isChecked = selectedIds.includes(m.id);
                 return `
                     <label class="cursor-pointer">
-                        <input type="checkbox" name="scheduleMembers" value="${m.id}" class="peer sr-only" ${shouldCheck ? 'checked' : ''}>
+                        <input type="checkbox" name="scheduleMembers" value="${m.id}" class="peer sr-only" ${isChecked ? 'checked' : ''}>
                         <div class="p-2.5 rounded-xl border-2 border-slate-200 peer-checked:border-indigo-500 peer-checked:bg-indigo-50/70 transition-all flex items-center gap-2">
                             <span class="w-3 h-3 rounded-full ${theme.dot}"></span>
                             <span class="text-xs sm:text-sm font-bold text-slate-700">${escapeHtml(m.name)}</span>
@@ -1506,26 +1521,31 @@
                     </label>
                 `;
             }).join('');
+        }
 
-            const scheduleType = editItem ? (editItem.type || 'weekly') : 'weekly';
-            const typeRadio = document.querySelector(`input[name="scheduleType"][value="${scheduleType}"]`);
-            if (typeRadio) typeRadio.checked = true;
+        function openAddModal(defaultDay = 'mon', defaultStartTime = '15:00', defaultDateIso = '') {
+            document.getElementById('edit-schedule-id').value = '';
+            document.getElementById('add-modal-title').innerHTML = `<i data-lucide="calendar-plus" class="w-5 h-5 text-indigo-600"></i> 새 스케줄 등록`;
+            document.getElementById('add-modal-submit-btn').textContent = '저장하기';
+
+            const defaultSelected = currentFilter !== 'all'
+                ? [currentFilter]
+                : (window.familyMembers[0] ? [window.familyMembers[0].id] : []);
+            renderMemberCheckboxes(defaultSelected);
+
+            document.querySelector('input[name="scheduleType"][value="weekly"]').checked = true;
             toggleScheduleTypeUI();
 
-            document.getElementById('input-day').value = editItem ? (editItem.day || 'mon') : defaultDay;
-            document.getElementById('input-date').value = editItem ? (editItem.date || formatDateISO(anchorDate)) : (defaultDateIso || formatDateISO(anchorDate));
-            document.getElementById('input-start-time').value = editItem ? editItem.startTime : defaultStartTime;
+            document.getElementById('input-day').value = defaultDay;
+            document.getElementById('input-date').value = defaultDateIso || formatDateISO(anchorDate);
+            document.getElementById('input-start-time').value = defaultStartTime;
 
-            if (editItem) {
-                document.getElementById('input-end-time').value = editItem.endTime || '';
-            } else {
-                const [h, m] = defaultStartTime.split(':').map(Number);
-                const endH = Math.min(23, h + 1);
-                document.getElementById('input-end-time').value = `${String(endH).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
-            }
+            const [h, m] = defaultStartTime.split(':').map(Number);
+            const endH = Math.min(23, h + 1);
+            document.getElementById('input-end-time').value = `${String(endH).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 
-            document.getElementById('input-title').value = editItem ? editItem.title : '';
-            document.getElementById('input-memo').value = editItem ? (editItem.memo || '') : '';
+            document.getElementById('input-title').value = '';
+            document.getElementById('input-memo').value = '';
 
             const modal = document.getElementById('add-modal');
             modal.classList.remove('hidden');
@@ -1534,8 +1554,34 @@
             setTimeout(() => document.getElementById('input-title').focus(), 50);
         }
 
+        function openEditModal(scheduleId) {
+            const item = window.schedules.find(s => s.id === scheduleId);
+            if (!item) return;
+
+            document.getElementById('edit-schedule-id').value = item.id;
+            document.getElementById('add-modal-title').innerHTML = `<i data-lucide="edit-3" class="w-5 h-5 text-indigo-600"></i> 스케줄 편집`;
+            document.getElementById('add-modal-submit-btn').textContent = '수정 완료';
+
+            renderMemberCheckboxes(item.members || []);
+
+            const typeVal = item.type === 'single' ? 'single' : 'weekly';
+            document.querySelector(`input[name="scheduleType"][value="${typeVal}"]`).checked = true;
+            toggleScheduleTypeUI();
+
+            document.getElementById('input-day').value = item.day || 'mon';
+            document.getElementById('input-date').value = item.date || formatDateISO(anchorDate);
+            document.getElementById('input-start-time').value = item.startTime || '15:00';
+            document.getElementById('input-end-time').value = item.endTime || '';
+            document.getElementById('input-title').value = item.title || '';
+            document.getElementById('input-memo').value = item.memo || '';
+
+            const modal = document.getElementById('add-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
         function closeAddModal() {
-            editingScheduleId = null;
             const modal = document.getElementById('add-modal');
             modal.classList.add('hidden');
             modal.classList.remove('flex');
@@ -1547,14 +1593,15 @@
             document.getElementById('single-date-field').classList.toggle('hidden', type !== 'single');
         }
 
-        function handleAddSchedule(event) {
+        function handleSaveSchedule(event) {
             event.preventDefault();
             const checkedBoxes = Array.from(document.querySelectorAll('input[name="scheduleMembers"]:checked'));
             if (checkedBoxes.length === 0) {
-                showToast('최소 1명 이상의 사람을 선택해 주세요.');
+                showToast('최소 1명 이상의 대상자를 선택해 주세요.');
                 return;
             }
 
+            const editId = document.getElementById('edit-schedule-id').value;
             const members = checkedBoxes.map(cb => cb.value);
             const type = document.querySelector('input[name="scheduleType"]:checked').value;
             const day = document.getElementById('input-day').value;
@@ -1566,8 +1613,8 @@
 
             if (!title) return;
 
-            if (editingScheduleId) {
-                const idx = window.schedules.findIndex(s => s.id === editingScheduleId);
+            if (editId) {
+                const idx = window.schedules.findIndex(s => s.id === editId);
                 if (idx !== -1) {
                     window.schedules[idx] = {
                         ...window.schedules[idx],
@@ -1581,30 +1628,25 @@
                         memo
                     };
                 }
-                editingScheduleId = null;
-                saveAllData();
-                window.renderAllUI();
-                closeAddModal();
-                showToast('일정이 수정되었습니다.');
-                return;
+                showToast('스케줄이 수정되었습니다.');
+            } else {
+                window.schedules.push({
+                    id: 'sch-' + Date.now(),
+                    members,
+                    type,
+                    day,
+                    date,
+                    startTime,
+                    endTime,
+                    title,
+                    memo
+                });
+                showToast('새 스케줄이 등록되었습니다.');
             }
-
-            window.schedules.push({
-                id: 'sch-' + Date.now(),
-                members,
-                type,
-                day,
-                date,
-                startTime,
-                endTime,
-                title,
-                memo
-            });
 
             saveAllData();
             window.renderAllUI();
             closeAddModal();
-            showToast('새 스케줄이 등록되었습니다.');
         }
 
         function deleteSchedule(id) {
@@ -1614,14 +1656,7 @@
             showToast('일정이 삭제되었습니다.');
         }
 
-        function bringToFront(el) {
-            document.querySelectorAll('.schedule-card').forEach(card => {
-                if (card.style.zIndex === '25') card.style.zIndex = '10';
-            });
-            el.style.zIndex = '25';
-        }
-
-        // 이미지 저장 기능
+        // 이미지 저장 기능 (세로형 / 가로형)
         function captureScheduleImage() {
             renderCanvasByLayout(currentCaptureLayout);
             const modal = document.getElementById('image-preview-modal');
@@ -1703,7 +1738,7 @@
                         dayItems.forEach(item => {
                             const memberObjs = (item.members || []).map(id => window.familyMembers.find(m => m.id === id)).filter(Boolean);
                             const primaryTheme = memberObjs[0] ? (COLOR_THEMES[memberObjs[0].color] || COLOR_THEMES.sky) : COLOR_THEMES.sky;
-                            const namesStr = memberObjs.map(m => m.name).join('·');
+                            const namesStr = memberObjs.map(m => m.name).join('·') || '가족';
 
                             drawRoundRect(padding + 14, itemY, width - padding * 2 - 28, itemH - 8, 10, primaryTheme.hexBg, primaryTheme.hexBorder, 1.2);
                             drawRoundRect(padding + 24, itemY + 14, 72, 30, 8, primaryTheme.hexAccent, null);
@@ -1752,7 +1787,7 @@
                     dayItems.forEach(item => {
                         const memberObjs = (item.members || []).map(id => window.familyMembers.find(m => m.id === id)).filter(Boolean);
                         const primaryTheme = memberObjs[0] ? (COLOR_THEMES[memberObjs[0].color] || COLOR_THEMES.sky) : COLOR_THEMES.sky;
-                        const namesStr = memberObjs.map(m => m.name).join(',');
+                        const namesStr = memberObjs.map(m => m.name).join(',') || '가족';
 
                         drawRoundRect(x + 8, y, colW - 16, 62, 8, primaryTheme.hexBg, primaryTheme.hexBorder, 1);
                         ctx.fillStyle = primaryTheme.hexAccent;
@@ -1812,60 +1847,6 @@
         function exitFullScreenImageMode() {
             document.getElementById('fullscreen-image-overlay').classList.add('hidden');
             document.getElementById('fullscreen-image-overlay').classList.remove('flex');
-        }
-
-        // 일정 상세 보기 툴팁/팝업 열기
-        function openScheduleDetailModal(scheduleId, dateIso = '') {
-            const item = window.schedules.find(s => s.id === scheduleId);
-            if (!item) return;
-
-            const memberObjs = (item.members || []).map(id => window.familyMembers.find(m => m.id === id)).filter(Boolean);
-            const badgesHtml = memberObjs.map(m => {
-                const t = COLOR_THEMES[m.color] || COLOR_THEMES.sky;
-                return `<span class="text-xs font-bold px-2 py-0.5 rounded-md ${t.badge}">${escapeHtml(m.name)}</span>`;
-            }).join('');
-
-            document.getElementById('detail-modal-badges').innerHTML = badgesHtml;
-            document.getElementById('detail-modal-time').textContent = `${item.startTime}${item.endTime ? ' ~ ' + item.endTime : ''}`;
-
-            const dayObj = DAYS.find(d => d.id === item.day);
-            document.getElementById('detail-modal-type').textContent = item.type === 'single'
-                ? `${item.date || dateIso} 일정`
-                : `매주 ${dayObj ? dayObj.fullLabel : '반복'}`;
-
-            document.getElementById('detail-modal-title').textContent = item.title;
-
-            const memoBox = document.getElementById('detail-modal-memo-box');
-            const memoEl = document.getElementById('detail-modal-memo');
-            if (item.memo && item.memo.trim()) {
-                memoEl.textContent = item.memo;
-                memoBox.classList.remove('hidden');
-            } else {
-                memoBox.classList.add('hidden');
-            }
-
-            const deleteBtn = document.getElementById('detail-modal-delete-btn');
-            deleteBtn.onclick = function() {
-                deleteSchedule(item.id);
-                closeScheduleDetailModal();
-            };
-
-            const editBtn = document.getElementById('detail-modal-edit-btn');
-            editBtn.onclick = function() {
-                closeScheduleDetailModal();
-                openAddModal(item.day || 'mon', item.startTime || '15:00', item.date || dateIso, item);
-            };
-
-            const modal = document.getElementById('schedule-detail-modal');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-            lucide.createIcons();
-        }
-
-        function closeScheduleDetailModal() {
-            const modal = document.getElementById('schedule-detail-modal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
         }
 
         let toastTimeout;
