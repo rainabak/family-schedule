@@ -125,7 +125,7 @@
 
             <div class="flex items-center gap-2 text-[11px] sm:text-xs text-slate-500">
                 <span class="hidden md:inline">같은 시간대 중복 등록 가능 · 빈 칸 클릭 시 바로 등록</span>
-                <button onclick="resetToSample()" class="underline text-slate-400 hover:text-indigo-600 shrink-0">기본값 복원</button>
+                <button onclick="resetToSample()" class="underline text-slate-400 hover:text-indigo-600 shrink-0">초기화</button>
             </div>
         </div>
     </div>
@@ -474,7 +474,7 @@
                 const diagEl = document.getElementById('db-diagnostic-status');
                 if (snap.exists()) {
                     const data = snap.data();
-                    if (Array.isArray(data.members) && data.members.length > 0) {
+                    if (Array.isArray(data.members)) {
                         window.familyMembers = data.members;
                     }
                     if (Array.isArray(data.schedules)) {
@@ -601,51 +601,7 @@
             }
         };
 
-        // 기본 가족 구성원 목록
-        const DEFAULT_MEMBERS = [
-            { id: 'kid1', name: '예린', role: '아이', color: 'sky' },
-            { id: 'kid2', name: '지호', role: '아이', color: 'rose' },
-            { id: 'mom', name: '엄마', role: '부모/관리자', color: 'emerald' },
-            { id: 'dad', name: '아빠', role: '부모/관리자', color: 'amber' }
-        ];
-
-        // 예린 · 지호 주간 기본 스케줄
-        const SAMPLE_SCHEDULES = [
-            { id: 'y-kor-sun', members: ['kid1'], type: 'weekly', day: 'sun', startTime: '14:30', endTime: '17:30', title: '국어', memo: '' },
-            { id: 'y-eng-tue', members: ['kid1'], type: 'weekly', day: 'tue', startTime: '19:40', endTime: '22:00', title: '영어', memo: '' },
-            { id: 'y-eng-thu', members: ['kid1'], type: 'weekly', day: 'thu', startTime: '19:40', endTime: '22:00', title: '영어', memo: '' },
-            { id: 'y-math-wed', members: ['kid1'], type: 'weekly', day: 'wed', startTime: '18:00', endTime: '22:00', title: '수학', memo: '' },
-            { id: 'y-math-sat', members: ['kid1'], type: 'weekly', day: 'sat', startTime: '16:20', endTime: '19:20', title: '수학', memo: '' },
-
-            { id: 'j-eng-tue', members: ['kid2'], type: 'weekly', day: 'tue', startTime: '16:40', endTime: '19:00', title: '영어', memo: '' },
-            { id: 'j-eng-thu', members: ['kid2'], type: 'weekly', day: 'thu', startTime: '16:40', endTime: '19:00', title: '영어', memo: '' },
-            { id: 'j-math-sat', members: ['kid2'], type: 'weekly', day: 'sat', startTime: '10:00', endTime: '13:00', title: '수학 (경시대회반)', memo: '' },
-            { id: 'j-math-mon', members: ['kid2'], type: 'weekly', day: 'mon', startTime: '16:30', endTime: '19:00', title: '수학', memo: '' },
-            { id: 'j-math-wed', members: ['kid2'], type: 'weekly', day: 'wed', startTime: '16:30', endTime: '19:00', title: '수학', memo: '' },
-            { id: 'j-math-fri', members: ['kid2'], type: 'weekly', day: 'fri', startTime: '16:30', endTime: '19:00', title: '수학', memo: '' },
-            { id: 'j-climb-sat', members: ['kid2'], type: 'weekly', day: 'sat', startTime: '16:00', endTime: '17:00', title: '클라이밍', memo: '' },
-            { id: 'j-hanja-fri', members: ['kid2'], type: 'weekly', day: 'fri', startTime: '14:30', endTime: '15:30', title: '한자', memo: '' }
-        ];
-
-        // 전역 상태
-        window.familyMembers = [];
-        window.schedules = [];
-        window.familyRoomCode = '우리집-7824';
-        let currentFilter = 'all';
-        let viewMode = 'week';
-        let anchorDate = new Date();
-        // 기본 가족 구성원 목록 (DB에 데이터가 없을 때 최소 기본값)
-        const DEFAULT_MEMBERS = [
-            { id: 'kid1', name: '예린', role: '아이', color: 'sky' },
-            { id: 'kid2', name: '지호', role: '아이', color: 'rose' },
-            { id: 'mom', name: '엄마', role: '부모/관리자', color: 'emerald' },
-        // 기본 가족 구성원 목록 (하드코딩 제거 - DB에서만 불러옴)
-        const DEFAULT_MEMBERS = [];
-
-        // 하드코딩된 샘플 스케줄 제거 (Firebase DB에서만 불러오도록 빈 배열로 설정)
-        const SAMPLE_SCHEDULES = [];
-
-        // 전역 상태
+        // 전역 상태 (하드코딩 없이 순수 Firebase DB에서만 불러옴)
         window.familyMembers = [];
         window.schedules = [];
         window.familyRoomCode = '우리집-7824';
@@ -670,7 +626,6 @@
                 const savedRoom = localStorage.getItem('family_room_code');
                 if (savedRoom) window.familyRoomCode = savedRoom;
 
-                // 하드코딩 샘플 데이터 없이 빈 상태로 시작하여 DB 데이터만 불러오도록 초기화
                 window.familyMembers = [];
                 window.schedules = [];
             } catch (e) {
