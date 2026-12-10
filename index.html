@@ -63,7 +63,7 @@
                     <!-- 1. 공유 받을 사람들 설정 버튼 -->
                     <button onclick="openShareModal()" class="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-sm font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-lg sm:rounded-xl transition-colors shrink-0">
                         <i data-lucide="users" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
-                        <span>공유 인원 (<span id="member-count-badge">4</span>)</span>
+                        <span>공유 인원 (<span id="member-count-badge">0</span>)</span>
                     </button>
 
                     <!-- 이미지 저장 버튼 -->
@@ -639,8 +639,8 @@
             { id: 'kid1', name: '예린', role: '아이', color: 'sky' },
             { id: 'kid2', name: '지호', role: '아이', color: 'rose' },
             { id: 'mom', name: '엄마', role: '부모/관리자', color: 'emerald' },
-            { id: 'dad', name: '아빠', role: '부모/관리자', color: 'amber' }
-        ];
+        // 기본 가족 구성원 목록 (하드코딩 제거 - DB에서만 불러옴)
+        const DEFAULT_MEMBERS = [];
 
         // 하드코딩된 샘플 스케줄 제거 (Firebase DB에서만 불러오도록 빈 배열로 설정)
         const SAMPLE_SCHEDULES = [];
@@ -670,12 +670,12 @@
                 const savedRoom = localStorage.getItem('family_room_code');
                 if (savedRoom) window.familyRoomCode = savedRoom;
 
-                // 하드코딩 샘플 데이터 대신 빈 상태로 시작하여 DB 데이터만 불러오도록 초기화
-                window.familyMembers = [...DEFAULT_MEMBERS];
+                // 하드코딩 샘플 데이터 없이 빈 상태로 시작하여 DB 데이터만 불러오도록 초기화
+                window.familyMembers = [];
                 window.schedules = [];
             } catch (e) {
                 console.error('초기화 실패:', e);
-                window.familyMembers = [...DEFAULT_MEMBERS];
+                window.familyMembers = [];
                 window.schedules = [];
             }
         }
@@ -1244,6 +1244,10 @@
 
         function renderMemberListInModal() {
             const listEl = document.getElementById('member-list-container');
+            if (!window.familyMembers || window.familyMembers.length === 0) {
+                listEl.innerHTML = `<div class="p-4 text-center text-xs text-slate-400 bg-slate-50 rounded-xl border border-dashed border-slate-200">등록된 공유 인원이 없습니다. 아래에서 구성원을 추가해 주세요.</div>`;
+                return;
+            }
             const colorOptions = [
                 { key: 'sky', label: '하늘' },
                 { key: 'rose', label: '분홍' },
@@ -1254,7 +1258,7 @@
 
             listEl.innerHTML = window.familyMembers.map(m => {
                 const theme = COLOR_THEMES[m.color] || COLOR_THEMES.sky;
-                const canDelete = window.familyMembers.length > 1;
+                const canDelete = window.familyMembers.length > 0;
                 const colorButtonsHtml = colorOptions.map(opt => {
                     const optTheme = COLOR_THEMES[opt.key];
                     const isSelected = m.color === opt.key;
@@ -1445,10 +1449,11 @@
         }
 
         function resetToSample() {
+            window.familyMembers = [];
             window.schedules = [];
             saveAllData();
             window.renderAllUI();
-            showToast('모든 일정이 초기화되었습니다.');
+            showToast('모든 사용자 및 일정이 초기화되었습니다.');
         }
 
         function bringToFront(el) {
