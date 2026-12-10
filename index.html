@@ -75,6 +75,12 @@
                         <span>이미지 저장</span>
                     </button>
 
+                    <!-- 방 나가기 버튼 -->
+                    <button onclick="leaveFamilyRoom()" class="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-sm font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg sm:rounded-xl transition-colors shrink-0">
+                        <i data-lucide="log-out" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
+                        <span>방 나가기</span>
+                    </button>
+
                     <!-- 2. 스케줄 등록 버튼 (데스크탑) -->
                     <button onclick="openAddModal()" class="hidden lg:inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm shadow-indigo-200 transition-all active:scale-95 shrink-0">
                         <i data-lucide="plus" class="w-4 h-4"></i>
@@ -197,9 +203,6 @@
                             </button>
                             <button type="button" onclick="copyShareInviteText()" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50">
                                 초대 복사
-                            </button>
-                            <button type="button" onclick="lockRoomAndExit()" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-100">
-                                방 잠금
                             </button>
                         </div>
                     </div>
@@ -520,6 +523,7 @@
             const roomDocRef = doc(window._cloudDb, 'artifacts', window._cloudAppId, 'public', 'data', 'family_rooms', safeCode);
 
             unsubscribeRoom = onSnapshot(roomDocRef, (snap) => {
+                if (!window.familyRoomCode) return;
                 const diagEl = document.getElementById('db-diag-badge');
                 if (snap.exists()) {
                     const data = snap.data();
@@ -570,6 +574,13 @@
                 await deleteDoc(oldDocRef);
             } catch (err) {
                 console.warn('이전 방 정리 오류:', err);
+            }
+        };
+
+        window.unsubscribeCloudRoom = function() {
+            if (unsubscribeRoom) {
+                unsubscribeRoom();
+                unsubscribeRoom = null;
             }
         };
 
@@ -651,15 +662,52 @@
         let currentCaptureLayout = 'portrait';
         let mobileWeekSubMode = 'list';
         const HOUR_HEIGHT = 68;
+        const INACTIVITY_LIMIT_MS = 5 * 60 * 1000; // 5분 미사용 자동 방 나가기
+        let inactivityTimer = null;
 
         // 초기화
         document.addEventListener('DOMContentLoaded', () => {
             loadLocalData();
-            if (!window.familyRoomCode) {
+            const lastActive = Number(localStorage.getItem('family_last_active_ts') || 0);
+            if (window.familyRoomCode && lastActive > 0 && (Date.now() - lastActive > INACTIVITY_LIMIT_MS)) {
+                leaveFamilyRoom('5분 이상 사용하지 않아 자동으로 방에서 나갔습니다.');
+            } else if (!window.familyRoomCode) {
                 openRoomGateModal();
+            } else {
+                resetInactivityTimer();
             }
+            setupInactivityListeners();
             window.renderAllUI();
         });
+
+        function setupInactivityListeners() {
+            ['click', 'touchstart', 'keydown', 'scroll'].forEach(evt => {
+                window.addEventListener(evt, () => {
+                    if (window.familyRoomCode) resetInactivityTimer();
+                }, { passive: true });
+            });
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden && window.familyRoomCode) {
+                    const lastActive = Number(localStorage.getItem('family_last_active_ts') || 0);
+                    if (lastActive > 0 && (Date.now() - lastActive > INACTIVITY_LIMIT_MS)) {
+                        leaveFamilyRoom('5분 이상 사용하지 않아 자동으로 방에서 나갔습니다.');
+                    } else {
+                        resetInactivityTimer();
+                    }
+                }
+            });
+        }
+
+        function resetInactivityTimer() {
+            if (!window.familyRoomCode) return;
+            localStorage.setItem('family_last_active_ts', String(Date.now()));
+            clearTimeout(inactivityTimer);
+            inactivityTimer = setTimeout(() => {
+                if (window.familyRoomCode) {
+                    leaveFamilyRoom('5분 이상 사용하지 않아 자동으로 방에서 나갔습니다.');
+                }
+            }, INACTIVITY_LIMIT_MS);
+        }
 
         function updateSyncBadge(isConnected, labelText) {
             const badge = document.getElementById('sync-status-badge');
@@ -695,22 +743,31 @@
             if (!code) return;
             window.familyRoomCode = code;
             window.saveLocalBackup();
+            resetInactivityTimer();
             closeRoomGateModal();
             if (window.subscribeFamilyRoom) window.subscribeFamilyRoom(code);
             showToast(`가족 방 [${code}]에 입장했습니다.`);
         }
 
-        function lockRoomAndExit() {
+        function leaveFamilyRoom(customMessage) {
+            clearTimeout(inactivityTimer);
+            if (window.unsubscribeCloudRoom) window.unsubscribeCloudRoom();
             window.familyRoomCode = '';
             window.familyMembers = [];
             window.schedules = [];
+            currentFilter = 'all';
             localStorage.removeItem('family_room_code');
             localStorage.removeItem('family_members_v1');
             localStorage.removeItem('family_schedules_v3');
+            localStorage.removeItem('family_last_active_ts');
+            document.getElementById('gate-room-code-input').value = '';
             closeShareModal();
+            closeAddModal();
+            closeDetailModal();
+            closeAddMemberModal();
             window.renderAllUI();
             openRoomGateModal();
-            showToast('방 잠금이 설정되었습니다.');
+            showToast(customMessage || '방에서 나갔습니다. 방 코드를 입력해야 일정이 표시됩니다.');
         }
 
         // 로컬 캐시 로드
