@@ -680,6 +680,22 @@
             } catch (e) {
                 console.error('로컬 백업 실패:', e);
             }
+        };
+
+        function saveAllData() {
+            window.saveLocalBackup();
+            if (window.pushToCloudRoom) window.pushToCloudRoom();
+        }
+
+        window.renderAllUI = function() {
+            const badge = document.getElementById('member-count-badge');
+            if (badge) badge.textContent = window.familyMembers.length;
+            renderPersonFilterBar();
+            updateDateHeaderLabel();
+            renderCurrentView();
+            lucide.createIcons();
+        };
+
         // 사람별 일정 보기 필터 바 렌더링 (실제 스케줄에 등록된 사람만 표시)
         function renderPersonFilterBar() {
             const bar = document.getElementById('person-filter-bar');
